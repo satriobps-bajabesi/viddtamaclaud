@@ -1,0 +1,139 @@
+{
+  "title": "Jangan Tunggu Kesabaran Manusia Itu Habis",
+  "concept": "Wadah dan Tebing",
+  "credit": "bajabesi",
+  "show_credit": true,
+  "output_name": "kesabaran_manusia",
+  "video": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "jpeg_quality": 94,
+    "crf": 19
+  },
+  "audio": {
+    "sample_rate": 44100,
+    "lead_in_sec": 0.65,
+    "gap_01_to_02_sec": 0.55,
+    "gap_02_to_03_sec": 1.15,
+    "boost_climax_pause_in_part_03": true,
+    "target_climax_pause_sec": 1.25,
+    "tail_out_sec": 3.4,
+    "enable_ambience": true,
+    "enable_sfx": true,
+    "drone_volume_db": -26.0,
+    "rain_volume_db": -28.0,
+    "vo_filter": "highpass=f=65,bass=g=2.5:f=150,treble=g=-2.5:f=6500,acompressor=threshold=-19dB:ratio=2.8:attack=20:release=220:makeup=2,aecho=0.8:0.86:38:0.10,loudnorm=I=-15:TP=-1.5:LRA=9"
+  },
+  "palette": {
+    "bg_deep": "#060709",
+    "bg_mid": "#0E1217",
+    "line_subtle": "#8E9DA9",
+    "water_top": "#2B485D",
+    "water_deep": "#0E1B26",
+    "water_glow": "#6B93AD",
+    "earth_dry": "#5E4738",
+    "earth_wet": "#221812",
+    "earth_crack": "#9C7A5C",
+    "text_main": "#EAE6DF",
+    "text_dim": "#9BA0A6"
+  },
+  "parts": [
+    {
+      "id": "part_01",
+      "file": "assets/vo/part_01.mp3",
+      "lines": [
+        {
+          "id": "01_hook",
+          "chapter": "hook",
+          "text": "Jangan pernah merasa aman,\nhanya karena seseorang masih terlihat diam.",
+          "weight_chars": 68,
+          "highlight": false
+        },
+        {
+          "id": "02_filosofi",
+          "chapter": "filosofi",
+          "text": "Manusia diciptakan dari tanah dan air.\nKeduanya punya hukum yang sama.",
+          "weight_chars": 72,
+          "highlight": false
+        },
+        {
+          "id": "03a_air_luap",
+          "chapter": "air",
+          "text": "Di mana pun air berada,\njika wadahnya tak cukup, ia tetap meluap.",
+          "weight_chars": 66,
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "part_02",
+      "file": "assets/vo/part_02.mp3",
+      "lines": [
+        {
+          "id": "03b_air_tenang",
+          "chapter": "air",
+          "text": "Ia tak peduli seberapa lama\nsebelumnya ia tenang.",
+          "weight_chars": 49,
+          "highlight": false
+        },
+        {
+          "id": "04a_tanah_diam",
+          "chapter": "tanah",
+          "text": "Begitu pula tanah.\nIa bisa diam diinjak bertahun-tahun.",
+          "weight_chars": 55,
+          "highlight": false
+        },
+        {
+          "id": "04b_tanah_kubur",
+          "chapter": "tanah",
+          "text": "Tapi saat tak lagi sanggup menahan beban,\ndiamnya pun sanggup mengubur sekitarnya.",
+          "weight_chars": 82,
+          "highlight": true
+        },
+        {
+          "id": "05a_klimaks_batas",
+          "chapter": "batas",
+          "text": "Alam tidak pernah memberi tahu\nkapan batas itu terlampaui.",
+          "weight_chars": 58,
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "id": "part_03",
+      "file": "assets/vo/part_03.mp3",
+      "lines": [
+        {
+          "id": "05b_klimaks_tetes",
+          "chapter": "tetes",
+          "text": "Dan kamu pun tak tahu,\nsedang berada di tetes ke berapa.",
+          "weight_chars": 55,
+          "highlight": true
+        },
+        {
+          "id": "06a_penutup_peringatan",
+          "chapter": "penutup",
+          "text": "Jangan tunggu\nkesabaran manusia itu habis.",
+          "weight_chars": 43,
+          "highlight": true,
+          "pause_before_boost": true
+        },
+        {
+          "id": "06b_penutup_sisa",
+          "chapter": "penutup",
+          "text": "Karena setelah itu,\nyang tersisa bukan lagi marah,",
+          "weight_chars": 50,
+          "highlight": false
+        },
+        {
+          "id": "06c_penutup_akhir",
+          "chapter": "akhir",
+          "text": "melainkan habisnya ruang untukmu.",
+          "weight_chars": 34,
+          "highlight": true
+        }
+      ]
+    }
+  ]
+}
