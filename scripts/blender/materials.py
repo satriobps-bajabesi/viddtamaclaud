@@ -191,9 +191,9 @@ def make_golden_oil_mat(name="GoldenOil"):
     )
 
 
-def make_steam_mat(name="SteamPuff", alpha=0.38):
+def make_steam_mat(name="SteamPuff", alpha=0.22):
     return make_emissive(name, (0.97, 0.96, 0.93), strength=1.15, alpha=alpha)
 
 
-def make_aroma_steam_mat(name="AromaSmoke", alpha=0.44):
+def make_aroma_steam_mat(name="AromaSmoke", alpha=0.24):
     return make_emissive(name, (1.0, 0.94, 0.78), strength=1.25, alpha=alpha)

@@ -421,7 +421,7 @@ def build_steam_cluster(name="Steam", loc=(0, 0, 0), count=8, spread=0.55, aroma
         px = math.cos(ang) * r
         py = math.sin(ang) * r * 0.7
         pz = i * 0.14
-        rad = 0.11 + (i % 3) * 0.045
+        rad = 0.055 + (i % 3) * 0.022
         p = make_sphere(f"{name}_Puff_{i}", rad, rad * 0.85, rad * 0.9, mat, loc=(px, py, pz), parent=root, col=col, segs=12, rings=8)
         puffs.append((p, px, py, pz, rad))
     return puffs
@@ -429,7 +429,7 @@ def build_steam_cluster(name="Steam", loc=(0, 0, 0), count=8, spread=0.55, aroma
 
 def animate_steam_cluster(puffs, frame_start, frame_end, rise=0.85, phase_speed=0.06):
     """Smooth continuous rising puffy steam loop across frame range."""
-    step = max(2, (frame_end - frame_start) // 16)
+    step = 1  # tiap frame: asap tidak "meluncur balik" saat loop
     for idx, (obj, bx, by, bz, base_r) in enumerate(puffs):
         for f in range(frame_start, frame_end + 1, step):
             cyc = ((f * phase_speed) + idx * 0.27) % 1.0
@@ -438,7 +438,7 @@ def animate_steam_cluster(puffs, frame_start, frame_end, rise=0.85, phase_speed=
                 by + math.cos(f * 0.07 + idx) * 0.05,
                 bz + cyc * rise,
             )
-            sc = 0.65 + math.sin(cyc * math.pi) * 0.95
+            sc = max(0.001, math.sin(cyc * math.pi) * 1.3)  # muncul & hilang halus
             obj.scale = (sc, sc, sc)
             obj.keyframe_insert("location", frame=f)
             obj.keyframe_insert("scale", frame=f)

@@ -101,6 +101,11 @@ def build_scene_by_id(scene, scene_meta: dict, story_meta: dict, assets_dir: Pat
             return max(f_start, min(f_end, int(round(f_start + (f_end - f_start) * ratio_or_s))))
         return max(f_start, min(f_end, int(round(1 + ratio_or_s * fps))))
 
+    cues = scene_meta.get("cues", {})
+
+    def cue(name):
+        return fr(float(cues[name]), is_ratio=False)
+
     scooter_col = tuple(story_meta.get("scooter_color", [0.74, 0.12, 0.14]))
 
     # ------------------------------------------------------------------
@@ -115,7 +120,7 @@ def build_scene_by_id(scene, scene_meta: dict, story_meta: dict, assets_dir: Pat
         animate_steam_cluster(steam, f_start, f_end, rise=1.05, phase_speed=0.05)
         animate_flames(stove["flames"], env["stove_light"], f_start, f_end, low_mode=False)
 
-        restu = build_restu(faces_dir, loc=(1.02, 0.45, 0.0), rot_z=math.radians(16), backwards_jacket=True, mismatched_shoes=True, col=col)
+        restu = build_restu(faces_dir, loc=(0.82, 0.50, 0.0), rot_z=math.radians(16), backwards_jacket=True, mismatched_shoes=True, col=col)
         sutil = build_sutil("RestuSutil", loc=(0.0, -0.02, 0.02), parent=restu.hand_r, col=col)
         sutil.rotation_euler = (math.radians(-68), 0, math.radians(-22))
 
@@ -135,7 +140,7 @@ def build_scene_by_id(scene, scene_meta: dict, story_meta: dict, assets_dir: Pat
 
         cam = make_camera("Cam", loc=(0.12, -3.55, 1.18), target=(0.06, 0.35, 1.08), lens=26.0, col=col)
         keyframe_cam(cam, f_start, (0.12, -3.55, 1.18), (0.06, 0.35, 1.08), 26.0)
-        keyframe_cam(cam, f_end, (0.08, -2.95, 1.12), (0.04, 0.35, 1.06), 28.0)
+        keyframe_cam(cam, f_end, (0.08, -3.20, 1.12), (0.06, 0.35, 1.06), 27.0)
 
     # ------------------------------------------------------------------
     # SCENE 2: ZOMBIE 05:30 — Backwards jacket, key in rice cooker, mismatched shoes
@@ -146,8 +151,8 @@ def build_scene_by_id(scene, scene_meta: dict, story_meta: dict, assets_dir: Pat
         key_prop = build_key("RestuKey", loc=(0.0, -0.04, 0.0), parent=restu.hand_r, col=col)
         restu.set_expression("zombie", f_start)
 
-        c1 = fr(0.42)
-        c2 = fr(0.75)
+        c1 = cue("cut_cooker")
+        c2 = cue("cut_shoes")
 
         # Beat A: Shambling across kitchen past 05:30 clock
         for step_i, f in enumerate(range(f_start, c1, max(4, (c1 - f_start) // 6))):
@@ -180,7 +185,7 @@ def build_scene_by_id(scene, scene_meta: dict, story_meta: dict, assets_dir: Pat
             leg_l=(0, 0, 0),
         )
         restu.keyframe_pose(
-            fr(0.58),
+            cue("key"),
             loc=(1.02, 1.56, 0.0),
             arm_r=(math.radians(-98), 0, 0),
         )
@@ -205,10 +210,10 @@ def build_scene_by_id(scene, scene_meta: dict, story_meta: dict, assets_dir: Pat
         keyframe_cam(cam, f_start, (0.55, -2.55, 1.48), (0.85, 1.25, 1.25), 27.0)
         keyframe_cam(cam, c1 - 1, (0.35, -2.25, 1.45), (0.55, 1.35, 1.35), 28.0)
         # Cut B: tight angle showing rice cooker + Restu hand poking key
-        hold_cut_cam(cam, c1, (0.35, -2.25, 1.45), (0.55, 1.35, 1.35), 28.0, (0.28, 0.62, 1.34), (1.05, 1.92, 1.12), 36.0)
-        keyframe_cam(cam, c2 - 1, (0.34, 0.72, 1.30), (1.05, 1.92, 1.12), 38.0)
+        hold_cut_cam(cam, c1, (0.35, -2.25, 1.45), (0.55, 1.35, 1.35), 28.0, (-0.45, 0.85, 1.55), (1.02, 1.80, 1.10), 34.0)
+        keyframe_cam(cam, c2 - 1, (-0.32, 0.94, 1.50), (1.02, 1.82, 1.10), 36.0)
         # Cut C: low close-up on mismatched black office shoe vs blue sandal jepit!
-        hold_cut_cam(cam, c2, (0.34, 0.72, 1.30), (1.05, 1.92, 1.12), 38.0, (0.22, -0.78, 0.28), (0.15, 0.65, 0.24), 40.0)
+        hold_cut_cam(cam, c2, (-0.32, 0.94, 1.50), (1.02, 1.82, 1.10), 36.0, (0.22, -0.78, 0.28), (0.15, 0.65, 0.24), 40.0)
         keyframe_cam(cam, f_end, (0.18, -0.68, 0.28), (0.15, 0.65, 0.22), 42.0)
 
     # ------------------------------------------------------------------
@@ -237,8 +242,8 @@ def build_scene_by_id(scene, scene_meta: dict, story_meta: dict, assets_dir: Pat
         animate_steam_cluster(cough, f_start, f_end, rise=0.45, phase_speed=0.09)
 
         # Restu hunched stabbing starter button + scooter shudder
-        for f in range(f_start, f_end + 1, 4):
-            shud = 0.025 * math.sin(f * 2.2) if (fr(0.22) <= f <= fr(0.44) or fr(0.56) <= f <= fr(0.78)) else 0.0
+        for f in range(f_start, f_end + 1):
+            shud = 0.025 * math.sin(f * 2.2) if any(cue(k) <= f <= cue(k) + fps for k in ("start1", "start2")) else 0.0
             scooter["root"].location = (-0.15 + shud, 0.35, abs(shud) * 0.5)
             scooter["root"].keyframe_insert("location", frame=f)
             restu.keyframe_pose(
@@ -269,24 +274,24 @@ def build_scene_by_id(scene, scene_meta: dict, story_meta: dict, assets_dir: Pat
         stove = build_stove_and_gas("Stove", loc=(-0.10, 0.35, 0.0), col=col)
         kuali = build_kuali("Kuali", loc=(-0.10, 0.35, 0.18), radius=0.92, height=0.28, with_oil=True, col=col)
         scooter = build_scooter("Scooter", loc=(-0.12, 0.35, 0.28), rot_z=0.0, body_color=scooter_col, tex_dir=tex_dir, col=col)
-        restu = build_restu(faces_dir, loc=(1.02, 0.42, 0.0), rot_z=math.radians(18), backwards_jacket=True, mismatched_shoes=True, col=col)
-        bulb = build_lightbulb("IdeaBulb", loc=(1.02, 0.40, 2.02), col=col)
+        restu = build_restu(faces_dir, loc=(0.86, 0.45, 0.0), rot_z=math.radians(18), backwards_jacket=True, mismatched_shoes=True, col=col)
+        bulb = build_lightbulb("IdeaBulb", loc=(0.86, 0.43, 2.02), col=col)
 
-        c1 = fr(0.45)
+        c1 = cue("cut")
         restu.set_expression("zombie", f_start)
-        restu.set_expression("squint_idea", fr(0.12))
+        restu.set_expression("squint_idea", cue("bulb"))
         restu.set_expression("nod_satisfied", c1)
 
         # Flickering dim lightbulb above Restu during Beat A
         for f in range(f_start, c1 + 1, 3):
-            pop = 0.001 if f < fr(0.08) else (1.0 if (f // 3) % 2 == 0 else 0.72)
+            pop = 0.001 if f < cue("bulb") else (1.0 if (f // 3) % 2 == 0 else 0.72)
             bulb.scale = (pop, pop, pop)
             bulb.keyframe_insert("scale", frame=f)
         bulb.scale = (0.001, 0.001, 0.001)
         bulb.keyframe_insert("scale", frame=c1 + 2)
 
         # Stove flames OFF until Beat B (~0.56), then BOOM ignite blue flame!
-        f_ign = fr(0.56)
+        f_ign = cue("ignite")
         stove["flames"].scale = (0.001, 0.001, 0.001)
         stove["flames"].keyframe_insert("scale", frame=f_start)
         stove["flames"].keyframe_insert("scale", frame=f_ign - 1)
@@ -305,10 +310,10 @@ def build_scene_by_id(scene, scene_meta: dict, story_meta: dict, assets_dir: Pat
         restu.keyframe_pose(c1, hip_z=0.52, torso_rot=(0.24, 0, 0), arm_r=(math.radians(-70), 0, math.radians(-22)))
 
         cam = make_camera("Cam", loc=(0.98, -1.85, 1.56), target=(1.02, 0.42, 1.55), lens=38.0, col=col)
-        keyframe_cam(cam, f_start, (0.98, -1.85, 1.56), (1.02, 0.42, 1.55), 38.0)
-        keyframe_cam(cam, c1 - 1, (0.98, -1.65, 1.58), (1.02, 0.42, 1.62), 40.0)
-        hold_cut_cam(cam, c1, (0.98, -1.65, 1.58), (1.02, 0.42, 1.62), 40.0, (0.05, -2.95, 0.72), (-0.05, 0.35, 0.56), 27.0)
-        keyframe_cam(cam, f_end, (-0.05, -2.55, 0.65), (-0.08, 0.35, 0.52), 29.0)
+        keyframe_cam(cam, f_start, (0.82, -1.85, 1.56), (0.86, 0.45, 1.55), 38.0)
+        keyframe_cam(cam, c1 - 1, (0.82, -1.65, 1.58), (0.86, 0.45, 1.62), 40.0)
+        hold_cut_cam(cam, c1, (0.82, -1.65, 1.58), (0.86, 0.45, 1.62), 40.0, (0.05, -2.95, 0.72), (-0.05, 0.35, 0.56), 27.0)
+        keyframe_cam(cam, f_end, (-0.02, -2.95, 0.68), (0.0, 0.35, 0.56), 27.0)
 
     # ------------------------------------------------------------------
     # SCENE 5: MIRACLE — Steam dries spark plug, JRENG headlight flashes, Restu nods satisfied
@@ -321,11 +326,11 @@ def build_scene_by_id(scene, scene_meta: dict, story_meta: dict, assets_dir: Pat
         steam = build_steam_cluster("Steam", loc=(-0.10, 0.30, 0.36), count=10, spread=0.72, aroma=True, col=col)
         exhaust = build_steam_cluster("ExhaustSmoke", loc=(0.76, 0.52, 0.64), count=6, spread=0.35, aroma=True, col=col)
         animate_steam_cluster(steam, f_start, f_end, rise=1.05, phase_speed=0.055)
-        animate_steam_cluster(exhaust, fr(0.32), f_end, rise=0.65, phase_speed=0.09)
+        animate_steam_cluster(exhaust, cue("jreng"), f_end, rise=0.65, phase_speed=0.09)
         animate_flames(stove["flames"], env["stove_light"], f_start, f_end, low_mode=False)
 
         # Jreng engine start jump!
-        f_jreng = fr(0.32)
+        f_jreng = cue("jreng")
         scooter["root"].location = (-0.12, 0.35, 0.28)
         scooter["root"].keyframe_insert("location", frame=f_start)
         scooter["root"].keyframe_insert("location", frame=f_jreng - 1)
@@ -334,16 +339,16 @@ def build_scene_by_id(scene, scene_meta: dict, story_meta: dict, assets_dir: Pat
         scooter["root"].location = (-0.12, 0.35, 0.28)
         scooter["root"].keyframe_insert("location", frame=f_jreng + 6)
 
-        restu = build_restu(faces_dir, loc=(1.02, 0.45, 0.0), rot_z=math.radians(18), backwards_jacket=True, mismatched_shoes=True, col=col)
+        restu = build_restu(faces_dir, loc=(0.86, 0.48, 0.0), rot_z=math.radians(18), backwards_jacket=True, mismatched_shoes=True, col=col)
         restu.set_expression("zombie", f_start)
-        restu.set_expression("nod_satisfied", fr(0.45))
+        restu.set_expression("nod_satisfied", cue("jreng") + 2)
 
-        for f, nod in [(f_start, 0.06), (fr(0.45), -0.05), (fr(0.65), 0.14), (fr(0.80), -0.04), (f_end, 0.10)]:
+        for f, nod in [(f_start, 0.06), (cue("jreng"), -0.05), (cue("nod"), 0.16), (cue("nod") + fps // 3, -0.04), (f_end, 0.10)]:
             restu.keyframe_pose(f, hip_z=0.61, head_rot=(nod, -0.06, 0), arm_r=(math.radians(-42), 0, -0.18), arm_l=(0.1, 0, 0.12))
 
         cam = make_camera("Cam", loc=(0.18, -3.25, 1.18), target=(0.08, 0.35, 1.05), lens=27.0, col=col)
         keyframe_cam(cam, f_start, (0.18, -3.25, 1.18), (0.08, 0.35, 1.05), 27.0)
-        keyframe_cam(cam, f_end, (0.38, -2.55, 1.32), (0.42, 0.38, 1.24), 31.0)
+        keyframe_cam(cam, f_end, (0.24, -3.05, 1.24), (0.18, 0.38, 1.14), 28.0)
 
     # ------------------------------------------------------------------
     # SCENE 6: HABIT KITCHEN — Restu in apron pouring cooking oil gently on medium flame
@@ -357,13 +362,13 @@ def build_scene_by_id(scene, scene_meta: dict, story_meta: dict, assets_dir: Pat
         animate_steam_cluster(steam, f_start, f_end, rise=0.95, phase_speed=0.05)
         animate_flames(stove["flames"], env["stove_light"], f_start, f_end, low_mode=True)
 
-        restu = build_restu(faces_dir, loc=(0.98, 0.40, 0.0), rot_z=math.radians(24), backwards_jacket=False, mismatched_shoes=True, apron=True, col=col)
+        restu = build_restu(faces_dir, loc=(0.84, 0.45, 0.0), rot_z=math.radians(24), backwards_jacket=False, mismatched_shoes=True, apron=True, col=col)
         bottle = build_oil_bottle("CookingOil", loc=(-0.02, -0.02, -0.05), parent=restu.hand_r, col=col)
         sutil = build_sutil("ChefSutil", loc=(0.0, -0.02, 0.02), parent=restu.hand_l, col=col)
         sutil.rotation_euler = (math.radians(-62), 0, math.radians(15))
         restu.set_expression("chef_focused", f_start)
 
-        for f, tilt in [(f_start, 0.2), (fr(0.35), 1.45), (fr(0.68), 1.52), (f_end, 0.35)]:
+        for f, tilt in [(f_start, 0.2), (cue("pour"), 1.45), (fr(0.68), 1.52), (f_end, 0.35)]:
             restu.keyframe_pose(
                 f,
                 hip_z=0.61,
@@ -377,14 +382,14 @@ def build_scene_by_id(scene, scene_meta: dict, story_meta: dict, assets_dir: Pat
 
         cam = make_camera("Cam", loc=(0.25, -3.28, 1.24), target=(0.12, 0.35, 1.06), lens=26.0, col=col)
         keyframe_cam(cam, f_start, (0.25, -3.28, 1.24), (0.12, 0.35, 1.06), 26.0)
-        keyframe_cam(cam, f_end, (0.12, -2.75, 1.18), (0.08, 0.35, 1.05), 29.0)
+        keyframe_cam(cam, f_end, (0.12, -3.05, 1.18), (0.10, 0.35, 1.05), 27.0)
 
     # ------------------------------------------------------------------
     # SCENE 7: VILLAGE ROAD — Restu cruising sunny jalan kampung, villagers sniff aroma!
     # ------------------------------------------------------------------
     elif sid == "scene_07_habit_road":
         build_village_road_env(scene, tex_dir, col=col)
-        scooter_root = build_scooter("Scooter", loc=(3.2, 0.0, 0.0), rot_z=0.0, body_color=scooter_col, tex_dir=tex_dir, col=col)
+        scooter_root = build_scooter("Scooter", loc=(1.6, 0.0, 0.0), rot_z=0.0, body_color=scooter_col, tex_dir=tex_dir, col=col)
         # Restu seated on scooter facing -X (rot_z = -pi/2)
         restu = build_restu(faces_dir, loc=(0.24, 0.0, 0.48), rot_z=-math.pi * 0.5, backwards_jacket=False, mismatched_shoes=True, apron=True, col=col)
         restu.root.parent = scooter_root["root"]
@@ -406,14 +411,14 @@ def build_scene_by_id(scene, scene_meta: dict, story_meta: dict, assets_dir: Pat
         animate_steam_cluster(trail, f_start, f_end, rise=0.82, phase_speed=0.10)
 
         # Ride from right (+3.4) to left (-3.4) along road with spinning wheels
-        scooter_root["root"].location = (3.4, 0.0, 0.0)
+        scooter_root["root"].location = (1.6, 0.0, 0.0)
         scooter_root["root"].keyframe_insert("location", frame=f_start)
-        scooter_root["root"].location = (-3.4, 0.0, 0.0)
+        scooter_root["root"].location = (-1.6, 0.0, 0.0)
         scooter_root["root"].keyframe_insert("location", frame=f_end)
         for w in scooter_root["wheels"]:
             w.rotation_euler = (0, 0, 0)
             w.keyframe_insert("rotation_euler", frame=f_start)
-            w.rotation_euler = (0, math.radians(-1600), 0)
+            w.rotation_euler = (0, math.radians(-750), 0)
             w.keyframe_insert("rotation_euler", frame=f_end)
 
         # 2 Indonesian villagers on sidewalk turning head & sniffing aroma
@@ -421,7 +426,7 @@ def build_scene_by_id(scene, scene_meta: dict, story_meta: dict, assets_dir: Pat
         bapak = build_villager("BapakWarga", faces_dir, loc=(1.15, 2.75, 0.14), rot_z=0.0, is_ibu=False, col=col)
         for vig, ang0, ang1 in ((bapak, -0.35, 0.55), (ibu, -0.55, 0.35)):
             vig.keyframe_pose(f_start, head_rot=(-0.06, 0, ang0), hip_z=0.62)
-            vig.keyframe_pose(fr(0.5), head_rot=(-0.16, 0, 0.0), hip_z=0.66)
+            vig.keyframe_pose(cue("sniff"), head_rot=(-0.16, 0, 0.0), hip_z=0.66)
             vig.keyframe_pose(f_end, head_rot=(-0.14, 0, ang1), hip_z=0.62)
 
         cam = make_camera("Cam", loc=(0.0, -4.65, 1.52), target=(0.0, 0.65, 1.15), lens=26.0, col=col)
@@ -440,7 +445,7 @@ def build_scene_by_id(scene, scene_meta: dict, story_meta: dict, assets_dir: Pat
         pan["pool"].scale = (0.001, 0.001, 0.001)
 
         # Restu seated drowsily on customer waiting bench right-background
-        restu = build_restu(faces_dir, loc=(1.68, 1.38, 0.0), rot_z=math.radians(20), backwards_jacket=False, mismatched_shoes=True, col=col)
+        restu = build_restu(faces_dir, loc=(1.40, 1.38, 0.0), rot_z=math.radians(20), backwards_jacket=False, mismatched_shoes=True, col=col)
         restu.set_expression("zombie", f_start)
         restu.keyframe_pose(
             f_start,
@@ -465,7 +470,8 @@ def build_scene_by_id(scene, scene_meta: dict, story_meta: dict, assets_dir: Pat
             leg_r=(math.radians(-58), 0, 0),
             leg_l=(math.radians(-42), 0, 0),
         )
-        mek.keyframe_pose(f_end, arm_r=(math.radians(-76), 0, -0.08))
+        mek.keyframe_pose(cue("wrench"), arm_r=(math.radians(-88), 0, -0.08))
+        mek.keyframe_pose(f_end, arm_r=(math.radians(-70), 0, -0.16))
 
         cam = make_camera("Cam", loc=(0.25, -3.65, 1.48), target=(0.28, 0.55, 1.18), lens=26.0, col=col)
         keyframe_cam(cam, f_start, (0.25, -3.65, 1.48), (0.28, 0.55, 1.18), 26.0)
@@ -492,7 +498,7 @@ def build_scene_by_id(scene, scene_meta: dict, story_meta: dict, assets_dir: Pat
         restu.keyframe_pose(f_start, hip_z=0.52, leg_r=(math.radians(-78), 0, 0), leg_l=(math.radians(-78), 0, 0))
 
         # Golden oil stream grows cleanly into drain pan
-        f_pour = fr(0.08)
+        f_pour = cue("pour")
         pan["stream"].scale = (0.001, 0.001, 0.001)
         pan["stream"].keyframe_insert("scale", frame=f_start)
         pan["stream"].scale = (1.0, 1.0, 1.0)
@@ -505,8 +511,8 @@ def build_scene_by_id(scene, scene_meta: dict, story_meta: dict, assets_dir: Pat
         # Beat A (0 -> 0.56): close-up golden oil stream + crispy filter
         # Beat B (0.56 -> 0.78): mechanic shocked, dips finger & sniffs
         # Beat C (0.78 -> 1.0): mechanic closes eyes & licks finger (TENG silence!)
-        c_sniff = fr(0.56)
-        c_lick = fr(0.78)
+        c_sniff = cue("sniff")
+        c_lick = cue("teng")
         mek.set_expression("focused", f_start)
         mek.set_expression("shocked_sniff", c_sniff)
         mek.set_expression("lick_taste", c_lick)
@@ -516,10 +522,10 @@ def build_scene_by_id(scene, scene_meta: dict, story_meta: dict, assets_dir: Pat
         mek.keyframe_pose(c_lick, hip_z=0.56, torso_rot=(0.02, 0, 0), head_rot=(0.04, 0, 0), arm_r=(math.radians(-115), 0, math.radians(-10)))
 
         # Camera cuts
-        cam = make_camera("Cam", loc=(-0.22, -1.62, 0.62), target=(-0.22, 0.18, 0.42), lens=38.0, col=col)
-        keyframe_cam(cam, f_start, (-0.22, -1.62, 0.62), (-0.22, 0.18, 0.42), 38.0)
-        keyframe_cam(cam, c_sniff - 1, (-0.18, -1.42, 0.58), (-0.18, 0.16, 0.40), 42.0)
-        hold_cut_cam(cam, c_sniff, (-0.18, -1.42, 0.58), (-0.18, 0.16, 0.40), 42.0, (0.48, -1.82, 1.38), (0.45, -0.35, 1.30), 40.0)
+        cam = make_camera("Cam", loc=(-0.28, -1.75, 0.64), target=(-0.28, 0.14, 0.42), lens=33.0, col=col)
+        keyframe_cam(cam, f_start, (-0.28, -1.75, 0.64), (-0.28, 0.14, 0.42), 33.0)
+        keyframe_cam(cam, c_sniff - 1, (-0.26, -1.60, 0.60), (-0.26, 0.14, 0.40), 36.0)
+        hold_cut_cam(cam, c_sniff, (-0.26, -1.60, 0.60), (-0.26, 0.14, 0.40), 36.0, (0.48, -1.82, 1.38), (0.45, -0.35, 1.30), 40.0)
         keyframe_cam(cam, f_end, (0.46, -1.58, 1.36), (0.45, -0.35, 1.30), 44.0)
 
     # ------------------------------------------------------------------
@@ -573,9 +579,9 @@ def build_scene_by_id(scene, scene_meta: dict, story_meta: dict, assets_dir: Pat
         cam = make_camera("Cam", loc=(1.76, -0.25, 1.32), target=(1.78, 1.38, 1.30), lens=40.0, col=col)
         # Snap comedic zoom in first 0.25s then hold stiffly with subtle nervous shake
         f_snap = fr(0.10)
-        keyframe_cam(cam, f_start, (1.76, -0.45, 1.34), (1.78, 1.38, 1.30), 34.0)
-        keyframe_cam(cam, f_snap, (1.77, 0.08, 1.31), (1.78, 1.38, 1.30), 46.0)
-        keyframe_cam(cam, f_end, (1.78, 0.22, 1.31), (1.78, 1.38, 1.30), 50.0)
+        keyframe_cam(cam, f_start, (1.76, -0.75, 1.34), (1.78, 1.38, 1.30), 34.0)
+        keyframe_cam(cam, f_snap, (1.77, -0.35, 1.31), (1.78, 1.38, 1.30), 43.0)
+        keyframe_cam(cam, f_end, (1.78, -0.25, 1.31), (1.78, 1.38, 1.30), 44.0)
 
     else:
         raise ValueError(f"Unknown scene id: {sid}")

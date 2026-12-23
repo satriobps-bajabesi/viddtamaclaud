@@ -380,7 +380,7 @@ def build_workshop_env(scene, tex_dir: Path, col=None):
     # Big official signboard "SERVIS RESMI MOTOR"
     sign_p = tex_dir / "sign_bengkel.png"
     if sign_p.exists():
-        make_uv_card("W_SignBoard", 3.25, 1.02, sign_p, loc=(-0.15, 2.63, 2.55), parent=root, col=col, emission=0.22)
+        make_uv_card("W_SignBoard", 2.60, 0.816, sign_p, loc=(-0.15, 2.63, 2.55), parent=root, col=col, emission=0.22)
     poster_p = tex_dir / "poster_oli.png"
     if poster_p.exists():
         make_uv_card("W_PosterOli", 0.78, 0.98, poster_p, loc=(2.05, 2.63, 1.72), parent=root, col=col, emission=0.14)
