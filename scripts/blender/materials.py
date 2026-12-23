@@ -50,7 +50,7 @@ def make_pbr(name, color=(0.8, 0.8, 0.8), roughness=0.5, metallic=0.0, coat=0.0,
         nz = nt.nodes.new("ShaderNodeTexNoise")
         nz.location = (-460, 0)
         nz.inputs["Scale"].default_value = noise_scale
-        nz.inputs["Detail"].default_value = 5.0
+        nz.inputs["Detail"].default_value = 2.0
         nt.links.new(tc.outputs["Object"], nz.inputs["Vector"])
         # Subtle color breakup
         mix = nt.nodes.new("ShaderNodeMix" if "ShaderNodeMix" in dir(bpy.types) else "ShaderNodeMixRGB")
