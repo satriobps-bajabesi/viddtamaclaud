@@ -1,1 +1,832 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Wadah dan Tebing — Kesabaran Manusia</title>
+<style>
+  :root {
+    --bg: #050608;
+    --panel: rgba(14, 17, 22, 0.9);
+    --line: rgba(255, 255, 255, 0.14);
+    --text: #eae6df;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--bg); color: var(--text);
+    font-family: "EB Garamond", "Libre Baskerville", "Lora", "Georgia", "Liberation Serif", "DejaVu Serif", serif;
+    overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+  }
+  body.capture-mode {
+    display: block; background: #000;
+  }
+  #stage {
+    display: block;
+    background: #060709;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.85);
+    max-width: 100vw; max-height: 100vh;
+    width: auto; height: auto;
+  }
+  body.capture-mode #stage {
+    max-width: none; max-height: none;
+    box-shadow: none;
+  }
+  #preview-ui {
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+    width: min(92vw, 480px);
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 10px 14px;
+    display: flex; align-items: center; gap: 10px;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 12px;
+    backdrop-filter: blur(8px);
+  }
+  body.capture-mode #preview-ui { display: none; }
+  #play-btn {
+    border: 1px solid var(--line); background: #1c222b; color: var(--text);
+    padding: 6px 12px; border-radius: 8px; cursor: pointer; font-weight: 600;
+  }
+  #scrubber { flex: 1; accent-color: #6b93ad; }
+  #clock { font-variant-numeric: tabular-nums; opacity: 0.8; min-width: 72px; text-align: right; }
+</style>
+</head>
+<body>
+<canvas id="stage" width="1080" height="1920"></canvas>
 
+<div id="preview-ui">
+  <button id="play-btn">Play</button>
+  <input id="scrubber" type="range" min="0" max="48" step="0.02" value="0" />
+  <span id="clock">0.0 / 48.0</span>
+</div>
+
+<script>
+(() => {
+  const isCapture = new URLSearchParams(window.location.search).has("capture");
+  if (isCapture) document.body.classList.add("capture-mode");
+
+  const canvas = document.getElementById("stage");
+  const ctx = canvas.getContext("2d", { alpha: false });
+
+  // PRNG deterministik supaya setiap frame 100% stabil di GitHub Actions
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function() {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function clamp(v, lo = 0, hi = 1) { return Math.max(lo, Math.min(hi, v)); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function smoothstep(edge0, edge1, x) {
+    const t = clamp((x - edge0) / (edge1 - edge0 || 1e-6));
+    return t * t * (3 - 2 * t);
+  }
+  function hexToRgb(hex) {
+    const clean = hex.replace("#", "");
+    const n = parseInt(clean, 16);
+    return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+  }
+  function lerpColor(hexA, hexB, t, alpha = 1) {
+    const a = hexToRgb(hexA), b = hexToRgb(hexB);
+    const k = clamp(t);
+    const r = Math.round(lerp(a.r, b.r, k));
+    const g = Math.round(lerp(a.g, b.g, k));
+    const bl = Math.round(lerp(a.b, b.b, k));
+    return `rgba(${r},${g},${bl},${alpha})`;
+  }
+
+  let TL = null;
+  let W = 1080, H = 1920, S = 1;
+  let grainCanvas = null;
+  let soilParticles = [];
+  let dustMotes = [];
+  let crackBranches = [];
+  let soilSpecks = [];
+  let strataSeeds = [];
+
+  // Geometri wadah / tebing dihitung proporsional terhadap W & H
+  function vesselGeom() {
+    const vw = W * 0.56;
+    const vx = (W - vw) * 0.5;
+    const vTop = H * 0.415;
+    const vBot = H * 0.775;
+    const vh = vBot - vTop;
+    return { vx, vw, vTop, vBot, vh, cx: W * 0.5 };
+  }
+
+  function buildAssets() {
+    // 1. Pre-baked film grain tile (super cepat saat dirender per frame)
+    grainCanvas = document.createElement("canvas");
+    grainCanvas.width = 256;
+    grainCanvas.height = 256;
+    const gctx = grainCanvas.getContext("2d");
+    const img = gctx.createImageData(256, 256);
+    const rngG = mulberry32(1337);
+    for (let i = 0; i < img.data.length; i += 4) {
+      const n = Math.floor(rngG() * 255);
+      img.data[i] = n;
+      img.data[i + 1] = n;
+      img.data[i + 2] = n;
+      img.data[i + 3] = 20;
+    }
+    gctx.putImageData(img, 0, 0);
+
+    const g = vesselGeom();
+
+    // 2. Debu atmosfer lembut melayang di latar gelap
+    dustMotes = [];
+    const rngD = mulberry32(2026);
+    for (let i = 0; i < 62; i++) {
+      dustMotes.push({
+        x: rngD(),
+        y: rngD(),
+        r: lerp(0.8, 2.7, rngD()),
+        vy: lerp(-0.008, -0.022, rngD()),
+        vx: lerp(-0.004, 0.004, rngD()),
+        a: lerp(0.08, 0.34, rngD()),
+        phase: rngD() * Math.PI * 2,
+      });
+    }
+
+    // 3. Tekstur bintik tanah di dalam potongan tebing
+    soilSpecks = [];
+    const rngS = mulberry32(8842);
+    for (let i = 0; i < 420; i++) {
+      soilSpecks.push({
+        rx: rngS(),
+        ry: rngS(),
+        sz: lerp(1.0, 3.6, rngS()),
+        tone: rngS() > 0.45 ? 1 : -1,
+        a: lerp(0.07, 0.28, rngS()),
+      });
+    }
+
+    // 4. Lapisan strata geologi halus
+    strataSeeds = [];
+    const rngSt = mulberry32(4499);
+    for (let i = 0; i < 7; i++) {
+      strataSeeds.push({
+        pos: 0.14 + i * 0.13,
+        amp: lerp(2.5, 6.5, rngSt()) * S,
+        freq: lerp(1.8, 4.2, rngSt()),
+        ph: rngSt() * Math.PI * 2,
+      });
+    }
+
+    // 5. Jaringan retakan prosedural bercabang pada dinding tanah
+    crackBranches = [];
+    const rngC = mulberry32(7711);
+    function growCrack(x, y, angle, len, depth, width, order) {
+      if (depth <= 0 || len < 10 * S) return;
+      const segs = 4;
+      const pts = [{ x, y }];
+      let cx = x, cy = y, ca = angle;
+      for (let s = 0; s < segs; s++) {
+        ca += (rngC() - 0.5) * 0.52;
+        const step = len / segs;
+        cx += Math.cos(ca) * step;
+        cy += Math.sin(ca) * step;
+        pts.push({ x: cx, y: cy });
+        if (s === 1 || s === 2) {
+          if (rngC() < 0.62 && depth > 1) {
+            const side = rngC() > 0.5 ? 1 : -1;
+            growCrack(cx, cy, ca + side * lerp(0.45, 0.95, rngC()), len * lerp(0.45, 0.72, rngC()), depth - 1, width * 0.62, order + 0.35 + rngC() * 0.2);
+          }
+        }
+      }
+      crackBranches.push({ pts, width, order });
+      if (depth > 1) {
+        growCrack(cx, cy, ca + (rngC() - 0.5) * 0.35, len * lerp(0.68, 0.9, rngC()), depth - 1, width * 0.76, order + 0.22);
+      }
+    }
+
+    const baseBottom = g.vBot;
+    growCrack(g.vx + g.vw * 0.48, g.vTop + g.vh * 0.54, Math.PI * 0.48, g.vh * 0.16, 4, 3.2 * S, 0.0);
+    growCrack(g.vx + g.vw * 0.48, g.vTop + g.vh * 0.54, -Math.PI * 0.18, g.vw * 0.20, 3, 2.5 * S, 0.15);
+    growCrack(g.vx + g.vw * 0.48, g.vTop + g.vh * 0.54, -Math.PI * 0.84, g.vw * 0.22, 3, 2.5 * S, 0.22);
+    growCrack(g.vx + g.vw * 0.24, baseBottom - g.vh * 0.04, -Math.PI * 0.42, g.vh * 0.14, 3, 2.2 * S, 0.32);
+    growCrack(g.vx + g.vw * 0.76, baseBottom - g.vh * 0.08, -Math.PI * 0.62, g.vh * 0.13, 3, 2.1 * S, 0.38);
+
+    // 6. Partikel longsoran tanah untuk klimaks
+    soilParticles = [];
+    const rngP = mulberry32(9001);
+    for (let i = 0; i < 290; i++) {
+      soilParticles.push({
+        x: g.vx + rngP() * g.vw,
+        y: g.vTop + g.vh * (0.48 + rngP() * 0.52),
+        vx: (rngP() - 0.5) * 260 * S,
+        vy: lerp(40, 220, rngP()) * S,
+        grav: lerp(650, 1280, rngP()) * S,
+        delay: rngP() * 0.32,
+        r: lerp(2.5, 16.0, Math.pow(rngP(), 1.8)) * S,
+        rot: rngP() * Math.PI * 2,
+        vr: (rngP() - 0.5) * 5.0,
+        tone: rngP(),
+      });
+    }
+  }
+
+  function defaultTimeline() {
+    return {
+      title: "Preview",
+      credit: "bajabesi",
+      show_credit: true,
+      duration: 48.0,
+      palette: {
+        bg_deep: "#060709", bg_mid: "#0E1217", line_subtle: "#8E9DA9",
+        water_top: "#2B485D", water_deep: "#0E1B26", water_glow: "#6B93AD",
+        earth_dry: "#5E4738", earth_wet: "#221812", earth_crack: "#9C7A5C",
+        text_main: "#EAE6DF", text_dim: "#9BA0A6"
+      },
+      cues: {
+        intro_end: 5.0, water_start: 5.0, overflow_start: 12.2,
+        earth_start: 18.0, crack_start: 22.0, silence_drop: 27.5,
+        final_drop_start: 31.2, drop_impact: 35.0, collapse_start: 35.05,
+        blackout: 36.1, final_warning: 36.6, final_line: 42.5, vo_end: 45.0
+      },
+      droplets: [6.0, 8.3, 10.7, 13.0, 15.6, 19.0, 22.0, 24.8, 35.0],
+      lines: [
+        { text: "Jangan pernah merasa aman,\nhanya karena seseorang masih terlihat diam.", start: 0.65, end: 4.9, highlight: false },
+        { text: "Manusia diciptakan dari tanah dan air.\nKeduanya punya hukum yang sama.", start: 5.0, end: 9.7, highlight: false },
+        { text: "Di mana pun air berada,\njika wadahnya tak cukup, ia tetap meluap.", start: 9.8, end: 14.3, highlight: true },
+        { text: "Ia tak peduli seberapa lama\nsebelumnya ia tenang.", start: 14.9, end: 18.0, highlight: false },
+        { text: "Begitu pula tanah.\nIa bisa diam diinjak bertahun-tahun.", start: 18.1, end: 21.9, highlight: false },
+        { text: "Tapi saat tak lagi sanggup menahan beban,\ndiamnya pun sanggup mengubur sekitarnya.", start: 22.0, end: 27.4, highlight: true },
+        { text: "Alam tidak pernah memberi tahu\nkapan batas itu terlampaui.", start: 27.5, end: 30.8, highlight: true },
+        { text: "Dan kamu pun tak tahu,\nsedang berada di tetes ke berapa.", start: 31.2, end: 34.9, highlight: true },
+        { text: "Jangan tunggu\nkesabaran manusia itu habis.", start: 36.2, end: 39.2, highlight: true },
+        { text: "Karena setelah itu,\nyang tersisa bukan lagi marah,", start: 39.4, end: 42.4, highlight: false },
+        { text: "melainkan habisnya ruang untukmu.", start: 42.5, end: 45.0, highlight: true },
+      ],
+    };
+  }
+
+  window.initTimeline = function(tl, width, height) {
+    TL = tl;
+    W = width || 1080;
+    H = height || 1920;
+    S = W / 1080;
+    canvas.width = W;
+    canvas.height = H;
+    buildAssets();
+    window.renderFrameAt(0);
+  };
+
+  window.grabFrameDataUrl = function(quality = 0.94) {
+    return canvas.toDataURL("image/jpeg", quality);
+  };
+
+  function drawBackground(t, p, dimAlpha) {
+    const grad = ctx.createRadialGradient(W * 0.5, H * 0.44, W * 0.04, W * 0.5, H * 0.48, H * 0.72);
+    grad.addColorStop(0, lerpColor(p.bg_mid, p.bg_deep, dimAlpha));
+    grad.addColorStop(1, p.bg_deep);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Aura cahaya sangat lembut di belakang wadah
+    const auraAlpha = 0.14 * (1 - dimAlpha * 0.92);
+    if (auraAlpha > 0.005) {
+      const aura = ctx.createRadialGradient(W * 0.5, H * 0.56, 20 * S, W * 0.5, H * 0.56, W * 0.56);
+      aura.addColorStop(0, lerpColor(p.water_top, p.earth_dry, smoothstep(TL.cues.earth_start - 1, TL.cues.earth_start + 5, t), auraAlpha));
+      aura.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = aura;
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  function drawDust(t, p, opacity) {
+    if (opacity <= 0.01) return;
+    ctx.save();
+    for (const d of dustMotes) {
+      const x = ((d.x + d.vx * t + Math.sin(t * 0.45 + d.phase) * 0.012) % 1 + 1) % 1;
+      const y = ((d.y + d.vy * t) % 1 + 1) % 1;
+      ctx.fillStyle = lerpColor(p.text_main, p.water_glow, 0.25, d.a * opacity);
+      ctx.beginPath();
+      ctx.arc(x * W, y * H, d.r * S, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawHorizonIntro(t, p, c) {
+    const appear = smoothstep(0.15, 2.2, t);
+    const fadeOut = 1.0 - smoothstep(c.water_start - 0.3, c.water_start + 1.8, t);
+    const alpha = appear * fadeOut;
+    if (alpha <= 0.005) return;
+
+    const lineW = W * 0.56 * smoothstep(0.1, 2.6, t);
+    const y = H * 0.59;
+    ctx.save();
+    ctx.strokeStyle = lerpColor(p.line_subtle, p.text_main, 0.25, 0.58 * alpha);
+    ctx.lineWidth = 2.0 * S;
+    ctx.beginPath();
+    ctx.moveTo(W * 0.5 - lineW * 0.5, y);
+    ctx.lineTo(W * 0.5 + lineW * 0.5, y);
+    ctx.stroke();
+
+    // Titik cahaya kecil berdenyut sangat tenang di tengah garis
+    const pulse = 0.65 + 0.35 * Math.sin(t * 2.1);
+    const glow = ctx.createRadialGradient(W * 0.5, y, 0, W * 0.5, y, 18 * S);
+    glow.addColorStop(0, lerpColor(p.text_main, p.water_glow, 0.4, 0.45 * alpha * pulse));
+    glow.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(W * 0.5, y, 18 * S, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawVesselAndContents(t, p, c) {
+    const vesselIn = smoothstep(c.water_start - 0.6, c.water_start + 1.8, t);
+    if (vesselIn <= 0.005 || t >= c.blackout + 0.2) return;
+
+    const g = vesselGeom();
+    const collapseT = clamp((t - c.collapse_start) / Math.max(0.25, c.blackout - c.collapse_start));
+    const blackoutFade = 1.0 - smoothstep(c.collapse_start + 0.38, c.blackout, t);
+
+    // Getaran mikro halus saat retakan menegang sebelum longsor
+    const tension = smoothstep(c.crack_start + 0.6, c.silence_drop + 1.5, t) * (1.0 - smoothstep(c.silence_drop + 1.6, c.drop_impact - 0.1, t));
+    const collapseShake = collapseT > 0 && collapseT < 0.85 ? (1.0 - collapseT) * 14 * S : 0;
+    const shakeX = Math.sin(t * 53.0) * (tension * 1.4 * S + collapseShake);
+    const shakeY = Math.cos(t * 41.0) * (tension * 1.0 * S + collapseShake * 0.6);
+
+    ctx.save();
+    ctx.translate(shakeX, shakeY);
+    ctx.globalAlpha = vesselIn * blackoutFade;
+
+    // 1. Progress air naik & tanah jenuh
+    const earthHeightRatio = 0.48;
+    const earthTopY = g.vBot - g.vh * earthHeightRatio;
+    const waterTopRatio = lerp(0.515, 0.996, smoothstep(c.water_start, c.overflow_start, t))
+                        + 0.012 * smoothstep(c.overflow_start, c.earth_start, t);
+    const wetness = smoothstep(c.water_start + 1.2, c.crack_start + 2.5, t);
+    const crackProg = smoothstep(c.crack_start - 0.4, c.silence_drop + 2.2, t);
+    const overflowAmt = smoothstep(c.overflow_start - 0.1, c.overflow_start + 1.2, t) * (1.0 - smoothstep(c.earth_start + 1.0, c.earth_start + 3.5, t) * 0.65);
+
+    // Bayangan tipis bawah wadah
+    const floorGrad = ctx.createRadialGradient(g.cx, g.vBot + 8 * S, 10 * S, g.cx, g.vBot + 16 * S, g.vw * 0.72);
+    floorGrad.addColorStop(0, "rgba(0,0,0,0.65)");
+    floorGrad.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = floorGrad;
+    ctx.fillRect(g.vx - 80 * S, g.vBot - 10 * S, g.vw + 160 * S, 90 * S);
+
+    // Clip interior wadah
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(g.vx, g.vTop, g.vw, g.vh);
+    ctx.clip();
+
+    // Latar dalam kaca gelap
+    ctx.fillStyle = "rgba(8, 12, 16, 0.78)";
+    ctx.fillRect(g.vx, g.vTop, g.vw, g.vh);
+
+    // 2. Lapisan AIR (di atas lapisan tanah — menembus perlahan)
+    const waterSurfaceY = g.vBot - g.vh * waterTopRatio;
+    const waveSpeed = lerp(1.6, 3.2, smoothstep(c.water_start, c.overflow_start + 1.0, t))
+                    * lerp(1.0, 0.18, smoothstep(c.silence_drop, c.final_drop_start + 1.5, t));
+    const waveAmp = lerp(2.2, 6.2, smoothstep(c.water_start, c.overflow_start, t)) * S
+                  * lerp(1.0, 0.25, smoothstep(c.silence_drop, c.final_drop_start + 1.2, t));
+
+    // Tambahkan riak lokal tepat setelah tetesan jatuh
+    let impactRipple = 0;
+    for (const dt of (TL.droplets || [])) {
+      const age = t - dt;
+      if (age >= 0 && age < 1.8) {
+        impactRipple += Math.exp(-age * 2.8) * Math.sin(age * 22.0) * 5.0 * S;
+      }
+    }
+
+    ctx.beginPath();
+    ctx.moveTo(g.vx - 4, g.vBot + 4);
+    const steps = 48;
+    for (let i = 0; i <= steps; i++) {
+      const u = i / steps;
+      const px = g.vx + u * g.vw;
+      const distCenter = Math.abs(u - 0.5);
+      const rip = impactRipple * Math.cos(distCenter * 18.0) * Math.exp(-distCenter * 5.0);
+      const wv = Math.sin(u * Math.PI * 3.0 + t * waveSpeed) * waveAmp
+               + Math.sin(u * Math.PI * 6.0 - t * waveSpeed * 1.45) * (waveAmp * 0.42);
+      ctx.lineTo(px, Math.max(g.vTop - 2 * S, waterSurfaceY + wv + rip));
+    }
+    ctx.lineTo(g.vx + g.vw + 4, g.vBot + 4);
+    ctx.closePath();
+
+    const wGrad = ctx.createLinearGradient(0, waterSurfaceY - 8 * S, 0, earthTopY + 60 * S);
+    wGrad.addColorStop(0, lerpColor(p.water_top, p.water_glow, 0.16, 0.88));
+    wGrad.addColorStop(0.55, lerpColor(p.water_top, p.water_deep, 0.65, 0.94));
+    wGrad.addColorStop(1, lerpColor(p.water_deep, "#070B10", 0.7, 0.98));
+    ctx.fillStyle = wGrad;
+    ctx.fill();
+
+    // Kilau tipis permukaan air (meniscus)
+    ctx.strokeStyle = lerpColor(p.water_glow, p.text_main, 0.25, 0.58);
+    ctx.lineWidth = 2.2 * S;
+    ctx.beginPath();
+    for (let i = 0; i <= steps; i++) {
+      const u = i / steps;
+      const px = g.vx + u * g.vw;
+      const distCenter = Math.abs(u - 0.5);
+      const rip = impactRipple * Math.cos(distCenter * 18.0) * Math.exp(-distCenter * 5.0);
+      const wv = Math.sin(u * Math.PI * 3.0 + t * waveSpeed) * waveAmp
+               + Math.sin(u * Math.PI * 6.0 - t * waveSpeed * 1.45) * (waveAmp * 0.42);
+      const py = Math.max(g.vTop, waterSurfaceY + wv + rip);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // 3. Lapisan TANAH (cross-section tebing di bawah air)
+    if (collapseT < 0.08) {
+      const earthSink = collapseT * 280 * S;
+      ctx.save();
+      ctx.translate(0, earthSink);
+
+      ctx.beginPath();
+      ctx.moveTo(g.vx, g.vBot + 8);
+      for (let i = 0; i <= 32; i++) {
+        const u = i / 32;
+        const px = g.vx + u * g.vw;
+        const ridge = Math.sin(u * Math.PI * 2.2 + 0.6) * 11 * S + Math.cos(u * Math.PI * 5.5 + 1.2) * 4.5 * S;
+        ctx.lineTo(px, earthTopY + ridge);
+      }
+      ctx.lineTo(g.vx + g.vw, g.vBot + 8);
+      ctx.closePath();
+
+      const eGrad = ctx.createLinearGradient(0, earthTopY, 0, g.vBot);
+      eGrad.addColorStop(0, lerpColor(p.earth_dry, p.earth_wet, wetness * 0.88));
+      eGrad.addColorStop(0.55, lerpColor(p.earth_dry, p.earth_wet, 0.35 + wetness * 0.62));
+      eGrad.addColorStop(1, lerpColor(p.earth_wet, "#0A0705", 0.55));
+      ctx.fillStyle = eGrad;
+      ctx.fill();
+
+      // Garis strata geologi halus
+      ctx.save();
+      ctx.clip();
+      for (const st of strataSeeds) {
+        const sy = earthTopY + st.pos * (g.vBot - earthTopY);
+        ctx.strokeStyle = lerpColor(p.earth_wet, p.earth_crack, 0.25, 0.22 * (1 - wetness * 0.35));
+        ctx.lineWidth = 1.6 * S;
+        ctx.beginPath();
+        for (let i = 0; i <= 24; i++) {
+          const u = i / 24;
+          const px = g.vx + u * g.vw;
+          const py = sy + Math.sin(u * Math.PI * st.freq + st.ph) * st.amp;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      }
+
+      // Bintik mineral & pasir tanah
+      for (const sp of soilSpecks) {
+        const px = g.vx + sp.rx * g.vw;
+        const py = earthTopY + sp.ry * (g.vBot - earthTopY);
+        ctx.fillStyle = sp.tone > 0
+          ? lerpColor(p.earth_crack, p.text_main, 0.1, sp.a * (1 - wetness * 0.45))
+          : `rgba(8, 5, 3, ${sp.a * 1.4})`;
+        ctx.fillRect(px, py, sp.sz * S, sp.sz * S * 0.75);
+      }
+
+      // Garis batas rembesan gelap dari atas turun ke tanah
+      const seepDepth = (g.vBot - earthTopY) * wetness * 0.95;
+      const seepGrad = ctx.createLinearGradient(0, earthTopY - 5 * S, 0, earthTopY + seepDepth + 20 * S);
+      seepGrad.addColorStop(0, "rgba(10, 18, 25, 0.56)");
+      seepGrad.addColorStop(0.65, "rgba(15, 11, 8, 0.42)");
+      seepGrad.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = seepGrad;
+      ctx.fillRect(g.vx, earthTopY - 5 * S, g.vw, seepDepth + 25 * S);
+
+      ctx.restore(); // clip tanah
+
+      // Jaringan retakan prosedural
+      if (crackProg > 0.01) {
+        for (const br of crackBranches) {
+          const localP = clamp((crackProg - br.order * 0.58) / 0.42);
+          if (localP <= 0.01) continue;
+          const totalSegs = br.pts.length - 1;
+          const drawSegs = totalSegs * localP;
+          const glowBoost = smoothstep(c.silence_drop - 0.5, c.drop_impact, t);
+
+          ctx.strokeStyle = lerpColor("#070403", p.earth_crack, 0.22 + glowBoost * 0.55, 0.92);
+          ctx.lineWidth = br.width * (0.9 + glowBoost * 0.25);
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+          ctx.beginPath();
+          ctx.moveTo(br.pts[0].x, br.pts[0].y);
+          for (let s = 0; s < totalSegs; s++) {
+            if (s >= drawSegs) break;
+            const segT = clamp(drawSegs - s);
+            const p0 = br.pts[s], p1 = br.pts[s + 1];
+            ctx.lineTo(lerp(p0.x, p1.x, segT), lerp(p0.y, p1.y, segT));
+          }
+          ctx.stroke();
+
+          // Garis inti hangat redup di dalam retakan utama
+          if (glowBoost > 0.1 && br.width > 2.2 * S) {
+            ctx.strokeStyle = lerpColor(p.earth_crack, "#E8D1B5", 0.35, 0.45 * glowBoost);
+            ctx.lineWidth = Math.max(0.8 * S, br.width * 0.32);
+            ctx.stroke();
+          }
+        }
+      }
+      ctx.restore();
+    }
+
+    // Beban gelap turun halus menekan dari atas selama babak tanah
+    const weightAppear = smoothstep(c.earth_start - 0.2, c.earth_start + 1.4, t)
+                       * (1.0 - smoothstep(c.silence_drop + 0.5, c.silence_drop + 1.8, t));
+    if (weightAppear > 0.01) {
+      const pressY = lerp(g.vTop - 90 * S, g.vTop + 18 * S, smoothstep(c.earth_start, c.crack_start + 3.0, t));
+      const bGrad = ctx.createLinearGradient(0, pressY - 80 * S, 0, pressY + 34 * S);
+      bGrad.addColorStop(0, `rgba(6, 7, 9, ${0.88 * weightAppear})`);
+      bGrad.addColorStop(1, `rgba(22, 26, 32, ${0.38 * weightAppear})`);
+      ctx.fillStyle = bGrad;
+      ctx.fillRect(g.vx + 12 * S, pressY - 80 * S, g.vw - 24 * S, 114 * S);
+      ctx.strokeStyle = lerpColor(p.line_subtle, p.text_main, 0.12, 0.25 * weightAppear);
+      ctx.lineWidth = 1.4 * S;
+      ctx.beginPath();
+      ctx.moveTo(g.vx + 24 * S, pressY + 32 * S);
+      ctx.lineTo(g.vx + g.vw - 24 * S, pressY + 32 * S);
+      ctx.stroke();
+    }
+
+    ctx.restore(); // clip interior wadah
+
+    // 4. Aliran AIR MELUAP keluar dari tepi kiri & kanan wadah
+    if (overflowAmt > 0.02 && collapseT < 0.1) {
+      const flowLen = (g.vh + 110 * S) * overflowAmt;
+      for (const side of [-1, 1]) {
+        const sx = side < 0 ? g.vx - 5 * S : g.vx + g.vw + 5 * S;
+        const streamGrad = ctx.createLinearGradient(0, g.vTop, 0, g.vTop + flowLen);
+        streamGrad.addColorStop(0, lerpColor(p.water_glow, p.water_top, 0.4, 0.72 * overflowAmt));
+        streamGrad.addColorStop(0.65, lerpColor(p.water_top, p.water_deep, 0.5, 0.45 * overflowAmt));
+        streamGrad.addColorStop(1, "rgba(14, 27, 38, 0)");
+
+        ctx.strokeStyle = streamGrad;
+        ctx.lineWidth = (5.0 + Math.sin(t * 7.2 + side) * 1.4) * S;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(sx - side * 4 * S, g.vTop + 4 * S);
+        const fSteps = 22;
+        for (let i = 1; i <= fSteps; i++) {
+          const u = i / fSteps;
+          const sway = Math.sin(u * 8.0 - t * 6.5 + side) * (2.6 * u * S);
+          const outPush = side * Math.pow(u, 0.5) * 14 * S;
+          ctx.lineTo(sx + outPush + sway, g.vTop + u * flowLen);
+        }
+        ctx.stroke();
+
+        // Garis kilau tipis kedua
+        ctx.strokeStyle = lerpColor(p.text_main, p.water_glow, 0.55, 0.28 * overflowAmt);
+        ctx.lineWidth = 1.6 * S;
+        ctx.stroke();
+      }
+    }
+
+    // 5. Bingkai kaca / garis tipis arsitektural wadah (U-shape terbuka di atas)
+    ctx.strokeStyle = lerpColor(p.line_subtle, p.text_main, 0.15, 0.52);
+    ctx.lineWidth = 2.0 * S;
+    ctx.beginPath();
+    ctx.moveTo(g.vx, g.vTop);
+    ctx.lineTo(g.vx, g.vBot);
+    ctx.lineTo(g.vx + g.vw, g.vBot);
+    ctx.lineTo(g.vx + g.vw, g.vTop);
+    ctx.stroke();
+
+    // Tanda tick halus di sisi wadah (tanpa angka hitung mundur!)
+    ctx.strokeStyle = lerpColor(p.line_subtle, p.text_main, 0.1, 0.26);
+    ctx.lineWidth = 1.2 * S;
+    for (let i = 1; i <= 5; i++) {
+      const ty = g.vTop + (g.vh / 6) * i;
+      ctx.beginPath();
+      ctx.moveTo(g.vx - 12 * S, ty);
+      ctx.lineTo(g.vx - 3 * S, ty);
+      ctx.moveTo(g.vx + g.vw + 3 * S, ty);
+      ctx.lineTo(g.vx + g.vw + 12 * S, ty);
+      ctx.stroke();
+    }
+
+    // 6. Tetesan air jatuh (normal + 1 tetes terakhir slow-motion sebelum longsor)
+    for (let i = 0; i < (TL.droplets || []).length; i++) {
+      const dt = TL.droplets[i];
+      const isLast = (i === TL.droplets.length - 1);
+      const fallDur = isLast ? 2.45 : 0.58;
+      const startY = isLast ? g.vTop - 215 * S : g.vTop - 165 * S;
+      const endY = Math.max(g.vTop + 4 * S, waterSurfaceY);
+      const u = (t - (dt - fallDur)) / fallDur;
+      if (u >= 0 && u <= 1.0) {
+        // Gravitasi lebih lambat dramatis pada tetes terakhir
+        const eased = isLast ? Math.pow(u, 2.35) : Math.pow(u, 1.8);
+        const dy = lerp(startY, endY, eased);
+        const dr = (isLast ? 11.5 : 6.2) * S;
+        const stretch = isLast ? lerp(1.0, 2.1, u) : 1.75;
+
+        ctx.save();
+        ctx.translate(g.cx, dy);
+        const dg = ctx.createRadialGradient(0, 0, 1, 0, 0, dr * 2.2);
+        dg.addColorStop(0, lerpColor(p.text_main, p.water_glow, 0.3, 0.96));
+        dg.addColorStop(0.55, lerpColor(p.water_glow, p.water_top, 0.5, 0.55));
+        dg.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = dg;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, dr * 0.85, dr * stretch, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // 7. Longsoran partikel tanah menelan layar saat batas terlampaui
+    if (collapseT > 0.0) {
+      const lt = t - c.collapse_start;
+      for (const sp of soilParticles) {
+        const pt = Math.max(0, lt - sp.delay);
+        if (pt <= 0) continue;
+        const px = sp.x + sp.vx * pt;
+        const py = sp.y + sp.vy * pt + 0.5 * sp.grav * pt * pt;
+        const alpha = clamp(1.0 - pt * 0.45);
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(sp.rot + sp.vr * pt);
+        ctx.fillStyle = lerpColor(p.earth_wet, p.earth_dry, sp.tone * 0.42, alpha * 0.94);
+        ctx.fillRect(-sp.r, -sp.r * 0.72, sp.r * 2, sp.r * 1.44);
+        ctx.restore();
+      }
+
+      // Sapuan gelombang lumpur gelap menutup bagian bawah
+      const mudCover = smoothstep(0.08, 0.88, collapseT);
+      const mudY = lerp(H + 100 * S, -40 * S, mudCover);
+      const mudGrad = ctx.createLinearGradient(0, mudY, 0, mudY + 260 * S);
+      mudGrad.addColorStop(0, "rgba(18, 12, 9, 0)");
+      mudGrad.addColorStop(0.45, "rgba(16, 11, 8, 0.92)");
+      mudGrad.addColorStop(1, p.bg_deep);
+      ctx.fillStyle = mudGrad;
+      ctx.fillRect(-40, mudY, W + 80, H + 300);
+    }
+
+    ctx.restore();
+  }
+
+  function drawSubtitle(t, p, c) {
+    const isFinalChapter = t >= c.final_warning - 0.15;
+    let active = null;
+    for (const ln of TL.lines) {
+      if (t >= ln.start - 0.12 && t <= ln.end + 0.25) {
+        active = ln;
+        break;
+      }
+    }
+    if (!active) return;
+
+    const fadeIn = smoothstep(active.start - 0.08, active.start + 0.42, t);
+    const fadeOut = 1.0 - smoothstep(active.end - 0.22, active.end + 0.22, t);
+    const alpha = clamp(fadeIn * fadeOut);
+    if (alpha <= 0.01) return;
+
+    const rows = active.text.split("\n");
+    const fontSize = (isFinalChapter ? 49 : active.highlight ? 44 : 40) * S;
+    const lineH = fontSize * 1.38;
+    const lift = lerp(12 * S, 0, fadeIn);
+
+    // Posisi aman: di atas wadah untuk babak visual, di tengah murni saat blackout penutup
+    const centerY = isFinalChapter
+      ? H * 0.48
+      : (t < c.water_start ? H * 0.455 : H * 0.255);
+
+    ctx.save();
+    ctx.font = `${active.highlight ? 500 : 400} ${fontSize}px "EB Garamond", "Libre Baskerville", "Lora", "Georgia", "Liberation Serif", "DejaVu Serif", serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.shadowColor = "rgba(0, 0, 0, 0.85)";
+    ctx.shadowBlur = 18 * S;
+    ctx.fillStyle = lerpColor(p.text_dim, p.text_main, active.highlight ? 1.0 : 0.78, alpha);
+
+    const startY = centerY - ((rows.length - 1) * lineH) * 0.5 + lift;
+    for (let i = 0; i < rows.length; i++) {
+      ctx.fillText(rows[i], W * 0.5, startY + i * lineH, W * 0.82);
+    }
+    ctx.restore();
+  }
+
+  function drawOutroCredit(t, p, c) {
+    if (!TL.show_credit || !TL.credit) return;
+    const fadeIn = smoothstep(c.vo_end + 0.25, c.vo_end + 1.15, t);
+    const fadeOut = 1.0 - smoothstep(TL.duration - 0.85, TL.duration - 0.1, t);
+    const alpha = clamp(fadeIn * fadeOut);
+    if (alpha <= 0.01) return;
+
+    const y = H * 0.5;
+    ctx.save();
+    // Garis tipis minimalis
+    const lw = 68 * S * smoothstep(c.vo_end + 0.15, c.vo_end + 1.0, t);
+    ctx.strokeStyle = lerpColor(p.line_subtle, p.text_main, 0.2, 0.42 * alpha);
+    ctx.lineWidth = 1.5 * S;
+    ctx.beginPath();
+    ctx.moveTo(W * 0.5 - lw, y - 28 * S);
+    ctx.lineTo(W * 0.5 + lw, y - 28 * S);
+    ctx.stroke();
+
+    // Teks kredit kecil & tenang
+    const fontSize = 26 * S;
+    ctx.font = `400 ${fontSize}px "EB Garamond", "Georgia", "Liberation Serif", serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = lerpColor(p.text_dim, p.text_main, 0.35, 0.72 * alpha);
+    const spaced = TL.credit.split("").join("  ");
+    ctx.fillText(spaced, W * 0.5, y + 6 * S);
+    ctx.restore();
+  }
+
+  function drawFilmGrain(t) {
+    if (!grainCanvas) return;
+    ctx.save();
+    const ox = Math.floor(((Math.sin(t * 17.3) * 0.5 + 0.5) * 256));
+    const oy = Math.floor(((Math.cos(t * 23.7) * 0.5 + 0.5) * 256));
+    const pat = ctx.createPattern(grainCanvas, "repeat");
+    ctx.translate(-ox, -oy);
+    ctx.globalAlpha = 0.22;
+    ctx.fillStyle = pat;
+    ctx.fillRect(ox, oy, W, H);
+    ctx.restore();
+  }
+
+  function drawVignette() {
+    const vig = ctx.createRadialGradient(W * 0.5, H * 0.48, W * 0.28, W * 0.5, H * 0.5, H * 0.65);
+    vig.addColorStop(0, "rgba(0,0,0,0)");
+    vig.addColorStop(1, "rgba(0,0,0,0.62)");
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  window.renderFrameAt = function(tRaw) {
+    if (!TL) return;
+    const t = clamp(tRaw, 0, TL.duration);
+    const p = TL.palette;
+    const c = TL.cues;
+
+    const dimAlpha = smoothstep(c.collapse_start + 0.3, c.blackout, t);
+
+    drawBackground(t, p, dimAlpha);
+    drawDust(t, p, 1.0 - dimAlpha * 0.75);
+    drawHorizonIntro(t, p, c);
+    drawVesselAndContents(t, p, c);
+    drawVignette();
+    drawSubtitle(t, p, c);
+    drawOutroCredit(t, p, c);
+    drawFilmGrain(t);
+
+    // Fade-in awal & fade-out penutup
+    const fadeStart = 1.0 - smoothstep(0.0, 0.55, t);
+    const fadeEnd = smoothstep(TL.duration - 0.7, TL.duration, t);
+    const blackOverlay = Math.max(fadeStart, fadeEnd);
+    if (blackOverlay > 0.004) {
+      ctx.fillStyle = `rgba(0,0,0,${blackOverlay})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+  };
+
+  // Mode preview interaktif bila dibuka langsung lewat browser
+  if (!isCapture) {
+    window.initTimeline(defaultTimeline(), 1080, 1920);
+    const btn = document.getElementById("play-btn");
+    const scrub = document.getElementById("scrubber");
+    const clock = document.getElementById("clock");
+    scrub.max = TL.duration.toFixed(2);
+    let playing = false, tCur = 0, lastTs = 0;
+
+    function tick(ts) {
+      if (!playing) return;
+      if (!lastTs) lastTs = ts;
+      tCur += (ts - lastTs) / 1000;
+      lastTs = ts;
+      if (tCur >= TL.duration) { tCur = TL.duration; playing = false; btn.textContent = "Play"; }
+      window.renderFrameAt(tCur);
+      scrub.value = tCur.toFixed(2);
+      clock.textContent = `${tCur.toFixed(1)} / ${TL.duration.toFixed(1)}`;
+      if (playing) requestAnimationFrame(tick);
+    }
+
+    btn.addEventListener("click", () => {
+      playing = !playing;
+      btn.textContent = playing ? "Pause" : "Play";
+      if (playing) {
+        if (tCur >= TL.duration - 0.05) tCur = 0;
+        lastTs = 0;
+        requestAnimationFrame(tick);
+      }
+    });
+    scrub.addEventListener("input", () => {
+      tCur = parseFloat(scrub.value);
+      window.renderFrameAt(tCur);
+      clock.textContent = `${tCur.toFixed(1)} / ${TL.duration.toFixed(1)}`;
+    });
+    clock.textContent = `0.0 / ${TL.duration.toFixed(1)}`;
+  }
+})();
+</script>
+</body>
+</html>
