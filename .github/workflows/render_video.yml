@@ -1,0 +1,98 @@
+name: Render Video - Kisah Padil (RW 08)
+
+on:
+  workflow_dispatch:
+    inputs:
+      resolution:
+        description: "Resolusi Video (9:16 Vertikal)"
+        required: true
+        default: "720x1280"
+        type: choice
+        options:
+          - "720x1280"
+          - "1080x1920"
+      fps:
+        description: "Frame Rate"
+        required: true
+        default: "30"
+        type: choice
+        options:
+          - "24"
+          - "30"
+      frame_format:
+        description: "Kualitas Frame Capture (png = paling tajam tanpa artefak)"
+        required: true
+        default: "png"
+        type: choice
+        options:
+          - "png"
+          - "jpeg"
+  push:
+    branches:
+      - main
+    paths:
+      - "config/**"
+      - "engine/**"
+      - "renderer/**"
+
+concurrency:
+  group: render-kisah-padil-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  render:
+    name: Build Audio, QA & Render MP4
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install FFmpeg & fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core fonts-liberation fonts-noto-core curl
+
+      - name: Download rounded storybook font (with safe fallback)
+        run: |
+          mkdir -p renderer/fonts
+          curl -fsSL -o renderer/fonts/Nunito-Bold.ttf "https://github.com/google/fonts/raw/main/ofl/nunito/Nunito%5Bwght%5D.ttf" || rm -f renderer/fonts/Nunito-Bold.ttf
+          curl -fsSL -o renderer/fonts/Fredoka-Variable.ttf "https://github.com/google/fonts/raw/main/ofl/fredoka/Fredoka%5Bwdth%2Cwght%5D.ttf" || rm -f renderer/fonts/Fredoka-Variable.ttf
+          ls -lh renderer/fonts || true
+
+      - name: Install Python packages
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Install Playwright Chromium & deps
+        run: |
+          playwright install chromium
+          playwright install-deps chromium
+
+      - name: Run full build pipeline (Audio + QA + Video + Contact Sheet)
+        env:
+          RENDER_RES: ${{ github.event.inputs.resolution || '720x1280' }}
+          RENDER_FPS: ${{ github.event.inputs.fps || '30' }}
+          RENDER_FMT: ${{ github.event.inputs.frame_format || 'png' }}
+        run: |
+          python -m engine.build_all --resolution "$RENDER_RES" --fps "$RENDER_FPS" --format "$RENDER_FMT"
+
+      - name: Upload Final MP4, Audio & QA Contact Sheet
+        uses: actions/upload-artifact@v4
+        with:
+          name: kisah-padil-output-${{ github.run_number }}
+          path: |
+            output/kisah_padil_final.mp4
+            output/master_audio.wav
+            output/timeline.json
+            output/qa_report.json
+            output/qa_contact_sheet.png
+          retention-days: 14
