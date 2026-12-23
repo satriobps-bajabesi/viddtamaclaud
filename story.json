@@ -1,0 +1,391 @@
+{
+  "meta": {
+    "title": "Jangan Pernah Manasin Motor di Atas Kuali",
+    "creator_handle": "@bajabesi",
+    "fps_default": 24,
+    "resolution_profiles": {
+      "preview": {
+        "width": 540,
+        "height": 960,
+        "fps": 18,
+        "eevee_samples": 12,
+        "cycles_samples": 8
+      },
+      "hd": {
+        "width": 720,
+        "height": 1280,
+        "fps": 24,
+        "eevee_samples": 24,
+        "cycles_samples": 12
+      },
+      "fullhd": {
+        "width": 1080,
+        "height": 1920,
+        "fps": 24,
+        "eevee_samples": 32,
+        "cycles_samples": 16
+      }
+    },
+    "plate_number": "B 5824 RST",
+    "scooter_color": [
+      0.74,
+      0.12,
+      0.14
+    ],
+    "voices": {
+      "narrator": {
+        "edge_voice": "id-ID-ArdiNeural",
+        "rate": "+6%",
+        "pitch": "+2Hz",
+        "volume": "+0%",
+        "label": "Narator"
+      },
+      "restu": {
+        "edge_voice": "id-ID-ArdiNeural",
+        "rate": "-16%",
+        "pitch": "-4Hz",
+        "volume": "+4%",
+        "label": "Restu"
+      },
+      "mekanik": {
+        "edge_voice": "id-ID-ArdiNeural",
+        "rate": "-8%",
+        "pitch": "-16Hz",
+        "volume": "+8%",
+        "label": "Mekanik"
+      }
+    }
+  },
+  "scenes": [
+    {
+      "id": "scene_01_hook",
+      "order": 1,
+      "title": "Hook — Motor di Atas Kuali",
+      "env": "kitchen",
+      "badge": "JANGAN DITIRU",
+      "badge_style": "danger",
+      "badge_switch": null,
+      "bgm_mode": "quirky",
+      "sfx": [
+        {
+          "type": "stove_whoosh",
+          "offset": 0.15,
+          "gain": 0.48
+        },
+        {
+          "type": "sizzle_bed",
+          "offset": 0.4,
+          "duration": "full",
+          "gain": 0.22
+        }
+      ],
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": "Jangan pernah manasin motor di atas kuali... apalagi kalau lu habis kerja jumping."
+        }
+      ],
+      "lead_in": 0.25,
+      "tail_out": 0.35,
+      "camera_note": "Low-angle hero push-in ke motor matic di atas kuali berapi biru + uap tebal; Restu mata segaris pegang sutil."
+    },
+    {
+      "id": "scene_02_zombie",
+      "order": 2,
+      "title": "Setup — Mode Zombie 05.30",
+      "env": "kitchen",
+      "badge": "05.30 PAGI",
+      "badge_style": "clock",
+      "badge_switch": null,
+      "bgm_mode": "quirky",
+      "sfx": [
+        {
+          "type": "clock_tick",
+          "offset": 0.05,
+          "gain": 0.28
+        },
+        {
+          "type": "key_clink",
+          "offset": 2.4,
+          "gain": 0.42
+        }
+      ],
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": "Ini Restu. Lembur malam yang langsung nyambung shift pagi bikin otaknya tinggal sisa dua persen."
+        }
+      ],
+      "lead_in": 0.2,
+      "tail_out": 0.3,
+      "camera_note": "3 beat cepat: Restu jalan sempoyongan (jaket kebalik), masukin kunci motor ke rice cooker, tilt ke sepatu sebelah sandal jepit."
+    },
+    {
+      "id": "scene_03_problem",
+      "order": 3,
+      "title": "Masalah — Motor Ngambek",
+      "env": "garage",
+      "badge": "OTAK SISA 2%",
+      "badge_style": "warning",
+      "badge_switch": null,
+      "bgm_mode": "quirky",
+      "sfx": [
+        {
+          "type": "starter_fail",
+          "offset": 1.35,
+          "gain": 0.55
+        },
+        {
+          "type": "starter_fail",
+          "offset": 3.05,
+          "gain": 0.48
+        }
+      ],
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": "Pagi itu motornya ngambek. Di-starter nggak nyala, diengkol cuma batuk."
+        }
+      ],
+      "lead_in": 0.2,
+      "tail_out": 0.35,
+      "camera_note": "Garasi subuh berkabut biru; motor bergetar batuk; ikon buffering 2% berputar 3D di atas kepala Restu."
+    },
+    {
+      "id": "scene_04_idea",
+      "order": 4,
+      "title": "Ide Sesat — Aturan Emas",
+      "env": "kitchen",
+      "badge": "IDE SESAT",
+      "badge_style": "danger",
+      "badge_switch": null,
+      "bgm_mode": "quirky",
+      "sfx": [
+        {
+          "type": "bulb_ding",
+          "offset": 0.45,
+          "gain": 0.42
+        },
+        {
+          "type": "stove_click_whoosh",
+          "offset": 2.9,
+          "gain": 0.56
+        }
+      ],
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": "Karena masih setengah sadar, dia inget satu aturan emas: sebelum jalan, motor harus dipanasin."
+        }
+      ],
+      "lead_in": 0.2,
+      "tail_out": 0.35,
+      "camera_note": "Bohlam redup kedip-kedip di atas kepala Restu -> cut ke motor ditaruh di atas kuali + putar knob kompor nyala api biru."
+    },
+    {
+      "id": "scene_05_miracle",
+      "order": 5,
+      "title": "Keajaiban Apes — Eh Nyala",
+      "env": "kitchen",
+      "badge": "EH... NYALA?!",
+      "badge_style": "info",
+      "badge_switch": null,
+      "bgm_mode": "quirky",
+      "sfx": [
+        {
+          "type": "engine_jreng",
+          "offset": 2.1,
+          "gain": 0.58
+        },
+        {
+          "type": "sizzle_bed",
+          "offset": 0.2,
+          "duration": "full",
+          "gain": 0.16
+        }
+      ],
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": "Ajaibnya, uap panas kuali kebetulan bikin kabel dan busi yang lembab jadi kering. Motornya langsung nyala!"
+        },
+        {
+          "speaker": "restu",
+          "text": "Tuh kan... udah anget.",
+          "pause_before": 0.25
+        }
+      ],
+      "lead_in": 0.2,
+      "tail_out": 0.3,
+      "camera_note": "Uap panas naik membungkus mesin; lampu depan menyala & knalpot nyembur asap putih tipis; Restu manggut puas sambil merem-melek."
+    },
+    {
+      "id": "scene_06_habit_kitchen",
+      "order": 6,
+      "title": "Ilmu Sesat — Ritual Tumis",
+      "env": "kitchen",
+      "badge": "SEMINGGU KEMUDIAN",
+      "badge_style": "time",
+      "badge_switch": {
+        "at_ratio": 0.5,
+        "badge": "3 MINGGU KEMUDIAN",
+        "badge_style": "time"
+      },
+      "bgm_mode": "quirky",
+      "sfx": [
+        {
+          "type": "oil_pour",
+          "offset": 1.6,
+          "gain": 0.42
+        },
+        {
+          "type": "sizzle_bed",
+          "offset": 0.3,
+          "duration": "full",
+          "gain": 0.22
+        }
+      ],
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": "Dari situ, Restu dapet ilmu sesat: motor tuh nggak butuh servis... butuhnya ditumis. Tiap mau jumping, ritualnya api sedang biar nggak gosong."
+        }
+      ],
+      "lead_in": 0.2,
+      "tail_out": 0.25,
+      "camera_note": "Restu pakai celemek masak, fokus ngantuk, menuang minyak goreng ke kuali di bawah motor sambil ngatur api sedang."
+    },
+    {
+      "id": "scene_07_habit_road",
+      "order": 7,
+      "title": "Jalan Kampung — Bau Tumisan",
+      "env": "village_road",
+      "badge": "AROMA TUMISAN",
+      "badge_style": "info",
+      "badge_switch": null,
+      "bgm_mode": "quirky",
+      "sfx": [
+        {
+          "type": "scooter_cruise",
+          "offset": 0.1,
+          "duration": "full",
+          "gain": 0.32
+        },
+        {
+          "type": "sniff_pop",
+          "offset": 2.0,
+          "gain": 0.36
+        }
+      ],
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": "Pas lewat jalan kampung, asapnya harum sampai warga noleh ngendus-ngendus heran."
+        }
+      ],
+      "lead_in": 0.15,
+      "tail_out": 0.25,
+      "camera_note": "Jalan kampung pagi cerah penuh rumah beratap genteng, tiang listrik, pohon pisang; Restu melaju ninggalin kepulan asap; Ibu & Bapak noleh ngendus."
+    },
+    {
+      "id": "scene_08_workshop_intro",
+      "order": 8,
+      "title": "Servis Rutin — Bengkel Resmi",
+      "env": "workshop",
+      "badge": "SEBULAN KEMUDIAN",
+      "badge_style": "time",
+      "badge_switch": null,
+      "bgm_mode": "quirky",
+      "sfx": [
+        {
+          "type": "wrench_clink",
+          "offset": 1.65,
+          "gain": 0.48
+        }
+      ],
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": "Sampai akhirnya sebulan lewat, dan waktunya servis rutin."
+        }
+      ],
+      "lead_in": 0.2,
+      "tail_out": 0.3,
+      "camera_note": "Bengkel resmi terang bersih, signage SERVIS RESMI MOTOR, kabinet merah, Restu duduk ngantuk di bangku tunggu, mekanik jongkok pegang kunci pas."
+    },
+    {
+      "id": "scene_09_reveal",
+      "order": 9,
+      "title": "Reveal — Kuah Keemasan",
+      "env": "workshop",
+      "badge": "",
+      "badge_style": "none",
+      "badge_switch": null,
+      "bgm_mode": "drop_at_sting",
+      "sfx": [
+        {
+          "type": "oil_sloop",
+          "offset": 0.9,
+          "gain": 0.56
+        },
+        {
+          "type": "teng_sting",
+          "offset": 4.9,
+          "gain": 0.65
+        }
+      ],
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": "Pas baut tap oli dibuka... yang ngucur bukan oli item, tapi kuah cokelat keemasan wangi bawang. Filter udaranya agak krispi."
+        }
+      ],
+      "lead_in": 0.2,
+      "tail_out": 1.85,
+      "camera_note": "Close-up aliran cairan keemasan hangat + filter udara krispi -> mekanik bengong -> colek jari -> endus -> refleks jilat (MUSIK MATI TOTAL di TENG!)."
+    },
+    {
+      "id": "scene_10_punchline",
+      "order": 10,
+      "title": "Punchline — Deadpan Mekanik",
+      "env": "workshop",
+      "badge": "",
+      "badge_style": "none",
+      "badge_switch": null,
+      "bgm_mode": "silent",
+      "sfx": [],
+      "lines": [
+        {
+          "speaker": "mekanik",
+          "text": "Motornya gurih ya, Mas. Bumbunya apa?"
+        }
+      ],
+      "lead_in": 0.4,
+      "tail_out": 1.15,
+      "camera_note": "Static sharp medium shot mekanik melotot super datar natap Restu sambil ngangkat jari yang baru dijilat; hening canggung setelah kalimat."
+    },
+    {
+      "id": "scene_11_ending",
+      "order": 11,
+      "title": "Ending — Nyengir Tanpa Jawaban",
+      "env": "workshop",
+      "badge": "",
+      "badge_style": "none",
+      "badge_switch": null,
+      "bgm_mode": "silent",
+      "sfx": [
+        {
+          "type": "cricket_kriiuk",
+          "offset": 0.25,
+          "gain": 0.42
+        }
+      ],
+      "lines": [],
+      "fixed_duration": 2.95,
+      "black_cut_tail": 0.45,
+      "lead_in": 0.0,
+      "tail_out": 0.0,
+      "camera_note": "Snap zoom-in patah ke muka Restu: kantong mata tebel, nyengir kaku tanpa jawaban, suara jangkrik/kriiuk tipis, langsung CUT HITAM!"
+    }
+  ]
+}
