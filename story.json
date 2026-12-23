@@ -7,23 +7,23 @@
       "preview": {
         "width": 540,
         "height": 960,
-        "fps": 18,
-        "eevee_samples": 12,
-        "cycles_samples": 8
+        "fps": 12,
+        "eevee_samples": 6,
+        "cycles_samples": 4
       },
       "hd": {
         "width": 720,
         "height": 1280,
-        "fps": 24,
-        "eevee_samples": 24,
-        "cycles_samples": 12
+        "fps": 15,
+        "eevee_samples": 8,
+        "cycles_samples": 6
       },
       "fullhd": {
         "width": 1080,
         "height": 1920,
-        "fps": 24,
-        "eevee_samples": 32,
-        "cycles_samples": 16
+        "fps": 20,
+        "eevee_samples": 12,
+        "cycles_samples": 8
       }
     },
     "plate_number": "B 5824 RST",
