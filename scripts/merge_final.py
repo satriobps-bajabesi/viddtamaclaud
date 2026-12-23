@@ -89,11 +89,18 @@ def main():
                 lf.write(f"file '{p.resolve().as_posix()}'\n")
 
         # Re-encode audio softly with loudnorm for balanced phone loudness while copying H.264 stream cleanly
+        # Audio digabung dari WAV asli (tanpa jeda/klik AAC antar scene)
+        wav_txt = Path(td) / "audio.txt"
+        with open(wav_txt, "w", encoding="utf-8") as wf:
+            for sc, _ in available:
+                wf.write(f"file '{(ROOT / sc['audio_wav']).resolve().as_posix()}'\n")
         cmd = [
             "ffmpeg", "-y", "-loglevel", "error",
             "-f", "concat", "-safe", "0", "-i", str(list_txt),
+            "-f", "concat", "-safe", "0", "-i", str(wav_txt),
+            "-map", "0:v", "-map", "1:a",
             "-c:v", "copy",
-            "-af", "alimiter=limit=0.92",
+            "-af", "loudnorm=I=-14:TP=-1.5:LRA=11",
             "-c:a", "aac", "-b:a", "192k", "-ar", "44100", "-ac", "2",
             "-movflags", "+faststart",
             str(out_mp4),

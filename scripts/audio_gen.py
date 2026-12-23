@@ -344,6 +344,56 @@ def mix_at(dst: np.ndarray, src: np.ndarray, offset_s: float, gain: float = 1.0)
     dst[i0:i0 + m] += src[:m] * gain
 
 
+def trim_silence(path: Path, pad_s: float = 0.04):
+    """Buang hening di awal/akhir hasil TTS supaya subtitle & animasi pas."""
+    a = read_wav(path)
+    loud = np.flatnonzero(np.abs(a) > 0.012)
+    if len(loud):
+        pad = int(pad_s * SR)
+        write_wav(path, a[max(0, loud[0] - pad):loud[-1] + pad])
+
+
+def compute_cues(sid: str, dur: float, lines: list) -> dict:
+    """Satu sumber waktu (detik) untuk animasi DAN efek suara."""
+    r = lambda x: round(dur * x, 3)
+    end0 = lines[0]["end_rel"] if lines else dur
+    if sid == "scene_02_zombie":
+        return {"cut_cooker": r(.42), "key": r(.58), "cut_shoes": r(.75)}
+    if sid == "scene_03_problem":
+        return {"start1": r(.22), "start2": r(.56)}
+    if sid == "scene_04_idea":
+        return {"bulb": r(.12), "cut": r(.45), "ignite": r(.56)}
+    if sid == "scene_05_miracle":
+        jreng = max(r(.32), round(end0 - 1.6, 3))
+        nod = lines[1]["start_rel"] if len(lines) > 1 else r(.8)
+        return {"jreng": jreng, "nod": nod}
+    if sid == "scene_06_habit_kitchen":
+        return {"pour": r(.35)}
+    if sid == "scene_07_habit_road":
+        return {"sniff": r(.5)}
+    if sid == "scene_08_workshop_intro":
+        return {"wrench": r(.5)}
+    if sid == "scene_09_reveal":
+        teng = round(min(end0 + .35, dur - 1.0), 3)
+        return {"pour": r(.08), "sniff": round(teng - 1.1, 3), "teng": teng}
+    return {}
+
+
+SFX_CUE = {
+    ("scene_02_zombie", 1): "key",
+    ("scene_03_problem", 0): "start1",
+    ("scene_03_problem", 1): "start2",
+    ("scene_04_idea", 0): "bulb",
+    ("scene_04_idea", 1): "ignite",
+    ("scene_05_miracle", 0): "jreng",
+    ("scene_06_habit_kitchen", 0): "pour",
+    ("scene_07_habit_road", 1): "sniff",
+    ("scene_08_workshop_intro", 0): "wrench",
+    ("scene_09_reveal", 0): "pour",
+    ("scene_09_reveal", 1): "teng",
+}
+
+
 def build_audio_and_timeline():
     LINES_DIR.mkdir(parents=True, exist_ok=True)
     SCENES_AUDIO_DIR.mkdir(parents=True, exist_ok=True)
@@ -370,6 +420,11 @@ def build_audio_and_timeline():
             cursor += pause_before
             wav_path = LINES_DIR / f"{sid}_line{li}_{spk}.wav"
             engine_used = synthesize_line(txt, voices[spk], wav_path)
+            if engine_used == "offline-stub" and not os.environ.get("ALLOW_SILENT"):
+                raise SystemExit("TTS gagal (edge-tts & gTTS). Video tidak boleh tanpa suara; coba jalankan ulang.")
+            if engine_used != "offline-stub":
+                trim_silence(wav_path)
+            print(f"[TTS] {sid} baris {li}: {engine_used}")
             arr = read_wav(wav_path)
             dur = len(arr) / float(SR)
             line_entries.append({
@@ -390,17 +445,12 @@ def build_audio_and_timeline():
         else:
             scene_dur = max(2.2, round(cursor + tail_out, 3))
 
-        # Locate dramatic teng sting if present (hard-cut BGM dead silent right there!)
-        teng_rel = None
-        for sfx_item in sc.get("sfx", []):
-            if sfx_item["type"] == "teng_sting":
-                # Place teng sting right after narration finishes during the reveal lick beat
-                if line_entries:
-                    teng_rel = round(line_entries[-1]["end_rel"] + 0.35, 3)
-                    teng_rel = min(teng_rel, scene_dur - 1.0)
-                else:
-                    teng_rel = float(sfx_item.get("offset", 0.5))
-                teng_global_s = global_cursor + teng_rel
+        # Bulatkan ke kelipatan 1/12 dtk agar panjang video = panjang audio
+        scene_dur = math.ceil(scene_dur * 12 - 1e-6) / 12.0
+        cues = compute_cues(sid, scene_dur, line_entries)
+        teng_rel = cues.get("teng")
+        if teng_rel is not None:
+            teng_global_s = global_cursor + teng_rel
 
         entry = {
             **sc,
@@ -409,6 +459,7 @@ def build_audio_and_timeline():
             "duration_s": round(scene_dur, 3),
             "line_timings": line_entries,
             "teng_rel": teng_rel,
+            "cues": cues,
         }
         timeline_scenes.append(entry)
         global_cursor += scene_dur
@@ -450,15 +501,19 @@ def build_audio_and_timeline():
             bgm_slice = bgm_full[g0:g0 + n]
             if len(bgm_slice) < n:
                 bgm_slice = np.pad(bgm_slice, (0, n - len(bgm_slice)))
-            duck_smooth = _moving_avg(duck, int(0.08 * SR))
+            k = int(0.08 * SR)
+            duck_smooth = np.convolve(np.pad(duck, k, mode="edge"), np.ones(k) / k, mode="same")[k:-k]
             mix += bgm_slice * duck_smooth * 0.42
 
         # SFX layer
         for idx, sfx_item in enumerate(sc.get("sfx", [])):
             stype = sfx_item["type"]
             gain = float(sfx_item.get("gain", 0.4))
-            if stype == "teng_sting" and sc.get("teng_rel") is not None:
-                off = float(sc["teng_rel"])
+            cue = SFX_CUE.get((sid, idx))
+            if cue:
+                off = float(sc["cues"][cue])
+                if stype == "stove_click_whoosh":
+                    off = max(0.0, off - 0.22)  # whoosh pas saat api menyala
             else:
                 off = float(sfx_item.get("offset", 0.0))
             sdur = dur_s - off if sfx_item.get("duration") == "full" else 1.2

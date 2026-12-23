@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Smart headless Blender wrapper: EEVEE smoke test + auto Cycles CPU fallback + Pillow HUD overlays + FFmpeg encode."""
+"""Smart headless Blender wrapper: benchmarks EEVEE vs Cycles CPU, auto-picks fastest valid engine, adds Pillow HUD overlays & FFmpeg 24fps encode."""
 import argparse
 import json
-import os
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 import numpy as np
 from PIL import Image
@@ -51,6 +52,92 @@ def build_blender_cmd(engine: str, scene_id: str, frames_dir: Path, w: int, h: i
     return base
 
 
+def parse_smoke_seconds(stdout_text: str, wall_fallback: float) -> float:
+    m = re.search(r"SMOKE_RENDER_S=([0-9]+(?:\.[0-9]+)?)", stdout_text or "")
+    return float(m.group(1)) if m else wall_fallback
+
+
+def run_smoke_test(engine: str, scene_id: str, frames_dir: Path, w: int, h: int, fps: int, samples: int, timeout_s: int = 180):
+    smoke_png = frames_dir / "smoke_0001.png"
+    smoke_png.unlink(missing_ok=True)
+    cmd = build_blender_cmd(engine, scene_id, frames_dir, w, h, fps, samples, smoke=True)
+    print(f"[Runner] Smoke testing {engine.upper()} (samples={samples})...", flush=True)
+    t0 = time.perf_counter()
+    try:
+        res = subprocess.run(cmd, check=False, text=True, capture_output=True, timeout=timeout_s)
+    except subprocess.TimeoutExpired:
+        print(f"[Runner] {engine.upper()} smoke test TIMED OUT (>{timeout_s}s)", flush=True)
+        return False, float(timeout_s), "timeout"
+    wall = time.perf_counter() - t0
+    if res.stdout:
+        for line in res.stdout.splitlines():
+            if any(k in line for k in ("[Blender]", "SMOKE_RENDER_S=")):
+                print("  " + line, flush=True)
+    if res.returncode != 0:
+        err_tail = (res.stderr or "").strip().splitlines()[-3:]
+        print(f"[Runner] {engine.upper()} smoke FAILED exit={res.returncode}: {err_tail}", flush=True)
+        return False, wall, f"exit={res.returncode}"
+    ok, msg = is_frame_valid(smoke_png)
+    render_s = parse_smoke_seconds(res.stdout, wall)
+    print(f"[Runner] {engine.upper()} smoke: {msg} | render_only={render_s:.2f}s (wall={wall:.2f}s)", flush=True)
+    return ok, render_s, msg
+
+
+def pick_fastest_engine(requested: str, scene_id: str, frames_dir: Path, w: int, h: int, fps: int, prof: dict, est_frames: int):
+    e_samples = int(prof["eevee_samples"])
+    c_samples = int(prof["cycles_samples"])
+
+    if requested != "auto":
+        s = e_samples if requested == "eevee" else c_samples
+        return requested, s
+
+    # 1. Smoke-test EEVEE
+    e_ok, e_sec, _ = run_smoke_test("eevee", scene_id, frames_dir, w, h, fps, e_samples, timeout_s=150)
+
+    # 2. If EEVEE failed OR takes > 2.5s/frame (common under software llvmpipe), benchmark Cycles CPU too!
+    if (not e_ok) or (e_sec > 2.5):
+        c_ok, c_sec, c_msg = run_smoke_test("cycles", scene_id, frames_dir, w, h, fps, c_samples, timeout_s=150)
+    else:
+        c_ok, c_sec, c_msg = False, 9999.0, "skipped (EEVEE already fast)"
+
+    if e_ok and c_ok:
+        if c_sec < e_sec:
+            chosen, sec, samples = "cycles", c_sec, c_samples
+        else:
+            chosen, sec, samples = "eevee", e_sec, e_samples
+        print(f"[Runner] Auto-benchmark winner: {chosen.upper()} (EEVEE={e_sec:.2f}s/f vs CYCLES={c_sec:.2f}s/f)", flush=True)
+    elif e_ok:
+        chosen, sec, samples = "eevee", e_sec, e_samples
+        print(f"[Runner] Auto-picked EEVEE ({e_sec:.2f}s/f)", flush=True)
+    elif c_ok:
+        chosen, sec, samples = "cycles", c_sec, c_samples
+        print(f"[Runner] Fallback to CYCLES CPU ({c_sec:.2f}s/f)", flush=True)
+    else:
+        raise SystemExit(f"Both EEVEE and Cycles failed smoke check (cycles={c_msg})")
+
+    est_min = (est_frames * sec) / 60.0
+    print(f"[Runner] Estimated render time for ~{est_frames} frames: {est_min:.1f} min", flush=True)
+    # Safety valve: if estimated time risks hitting the 60m job timeout, drop samples to keep job green
+    if est_min > 35.0 and samples > 4:
+        new_samples = max(4, samples // 2)
+        print(f"[Runner] Slow CPU detected (est {est_min:.1f}m) -> scaling samples {samples} -> {new_samples}", flush=True)
+        samples = new_samples
+    return chosen, samples
+
+
+def split_subtitle(text: str, max_len: int = 58) -> list[str]:
+    """Potong di tanda baca supaya subtitle maksimal 2 baris."""
+    chunks = []
+    for part in re.split(r"(?<=[.,:!?])\s+", text):
+        for word_no, word in enumerate(part.split()):
+            new_part = word_no == 0 and chunks and len(chunks[-1]) + len(part) + 1 > max_len
+            if not chunks or new_part or len(chunks[-1]) + len(word) + 1 > max_len:
+                chunks.append(word)
+            else:
+                chunks[-1] += " " + word
+    return chunks
+
+
 def build_overlay_specs(sc: dict, meta: dict, w: int, h: int, tmp_dir: Path) -> list[dict]:
     """Generate timed transparent PNG overlays (watermark, badges, subtitles) for FFmpeg."""
     specs = []
@@ -58,7 +145,6 @@ def build_overlay_specs(sc: dict, meta: dict, w: int, h: int, tmp_dir: Path) -> 
     dur = float(sc["duration_s"])
     sw = sc.get("badge_switch")
 
-    # Layer 1: Watermark + primary badge
     p_b1 = tmp_dir / "ov_badge_1.png"
     render_overlay_card(w, h, p_b1, badge=sc.get("badge", ""), badge_style=sc.get("badge_style", "none"), subtitle="", speaker_label="", handle=handle)
     if sw:
@@ -70,29 +156,34 @@ def build_overlay_specs(sc: dict, meta: dict, w: int, h: int, tmp_dir: Path) -> 
     else:
         specs.append({"path": p_b1, "t0": 0.0, "t1": dur + 0.5})
 
-    # Layer 2+: Timed subtitle pills per spoken line
     for i, lt in enumerate(sc.get("line_timings", [])):
-        p_sub = tmp_dir / f"ov_sub_{i}.png"
-        render_overlay_card(
-            w, h, p_sub,
-            badge="", badge_style="none",
-            subtitle=lt["text"],
-            speaker_label=lt.get("speaker_label", ""),
-            handle="",
-        )
-        t0 = max(0.0, float(lt["start_rel"]) - 0.05)
-        t1 = min(dur, float(lt["end_rel"]) + 0.25)
-        specs.append({"path": p_sub, "t0": t0, "t1": t1})
+        chunks = split_subtitle(lt["text"])
+        total = sum(len(c) for c in chunks)
+        t = max(0.0, float(lt["start_rel"]) - 0.03)
+        span = float(lt["end_rel"]) - t
+        for j, chunk in enumerate(chunks):
+            p_sub = tmp_dir / f"ov_sub_{i}_{j}.png"
+            render_overlay_card(
+                w, h, p_sub,
+                badge="", badge_style="none",
+                subtitle=chunk,
+                speaker_label=lt.get("speaker_label", ""),
+                handle="",
+            )
+            t_end = t + span * len(chunk) / total
+            t1 = min(dur, t_end + 0.25) if j == len(chunks) - 1 else t_end - 0.001
+            specs.append({"path": p_sub, "t0": round(t, 3), "t1": round(t1, 3)})
+            t = t_end
     return specs
 
 
-def encode_clip(sc: dict, meta: dict, frames_dir: Path, out_mp4: Path, w: int, h: int, fps: int, tmp_dir: Path):
+def encode_clip(sc: dict, meta: dict, frames_dir: Path, out_mp4: Path, w: int, h: int, render_fps: int, tmp_dir: Path, out_fps: int = 24):
     dur = float(sc["duration_s"])
     audio_path = ROOT / sc["audio_wav"]
     overlays = build_overlay_specs(sc, meta, w, h, tmp_dir)
 
     inputs = [
-        "-framerate", str(fps),
+        "-framerate", str(render_fps),
         "-start_number", "1",
         "-i", str(frames_dir / "frame_%04d.png"),
     ]
@@ -108,13 +199,11 @@ def encode_clip(sc: dict, meta: dict, frames_dir: Path, out_mp4: Path, w: int, h
         fc_parts.append(f"[{cur_label}][{i}:v]overlay=0:0:enable='between(t,{ov['t0']:.3f},{ov['t1']:.3f})'[{nxt}]")
         cur_label = nxt
 
-    # Hard cut to pure black on ending tail (Scene 11)
     if sc.get("black_cut_tail"):
         cut_t = max(0.2, dur - float(sc["black_cut_tail"]))
         fc_parts.append(f"[{cur_label}]drawbox=x=0:y=0:w=iw:h=ih:color=black@1:t=fill:enable='gte(t,{cut_t:.3f})'[vblk]")
         cur_label = "vblk"
 
-    # Guarantee exact SAR/size/format for clean concat across all scenes
     fc_parts.append(f"[{cur_label}]format=yuv420p[vout]")
     filter_complex = ";".join(fc_parts)
 
@@ -125,8 +214,8 @@ def encode_clip(sc: dict, meta: dict, frames_dir: Path, out_mp4: Path, w: int, h
         "-filter_complex", filter_complex,
         "-map", "[vout]",
         "-map", f"{audio_idx}:a",
-        "-c:v", "libx264", "-preset", "medium", "-crf", "20",
-        "-r", str(fps),
+        "-c:v", "libx264", "-preset", "fast", "-crf", "20",
+        "-r", str(out_fps),
         "-c:a", "aac", "-b:a", "160k", "-ar", "44100", "-ac", "2",
         "-t", f"{dur:.3f}",
         "-movflags", "+faststart",
@@ -152,6 +241,7 @@ def main():
 
     prof = timeline["meta"]["resolution_profiles"][args.quality]
     w, h, fps = int(prof["width"]), int(prof["height"]), int(prof["fps"])
+    est_frames = max(24, int(round(float(sc["duration_s"]) * fps)))
 
     tmp_root = Path(tempfile.mkdtemp(prefix=f"restu_{args.scene_id}_"))
     frames_dir = tmp_root / "frames"
@@ -160,44 +250,19 @@ def main():
     ov_dir.mkdir(parents=True, exist_ok=True)
 
     try:
-        chosen_engine = args.engine
-        if chosen_engine == "auto":
-            # Smoke-test EEVEE first; fallback to Cycles CPU if EEVEE crashes or outputs dark/flat frame
-            smoke_png = frames_dir / "smoke_0001.png"
-            smoke_png.unlink(missing_ok=True)
-            smoke_cmd = build_blender_cmd("eevee", args.scene_id, frames_dir, w, h, fps, int(prof["eevee_samples"]), smoke=True)
-            print("[Runner] Smoke testing EEVEE:", " ".join(smoke_cmd))
-            res = subprocess.run(smoke_cmd, check=False)
-            ok, msg = is_frame_valid(smoke_png) if res.returncode == 0 else (False, f"exit={res.returncode}")
-            print(f"[Runner] EEVEE smoke test: {msg}")
-            if ok:
-                chosen_engine = "eevee"
-            else:
-                print("[Runner] Falling back to CYCLES CPU for rock-solid 3D lighting!")
-                chosen_engine = "cycles"
-                # Clear EEVEE temp smoke frame so Cycles check always reads its own output
-                smoke_png.unlink(missing_ok=True)
-                c_smoke = build_blender_cmd("cycles", args.scene_id, frames_dir, w, h, fps, int(prof["cycles_samples"]), smoke=True)
-                subprocess.run(c_smoke, check=True)
-                ok2, msg2 = is_frame_valid(smoke_png)
-                print(f"[Runner] Cycles smoke test: {msg2}")
-                if not ok2:
-                    raise SystemExit(f"Both EEVEE and Cycles failed smoke check: {msg2}")
-
-        samples = int(prof["eevee_samples"] if chosen_engine == "eevee" else prof["cycles_samples"])
+        chosen_engine, samples = pick_fastest_engine(args.engine, args.scene_id, frames_dir, w, h, fps, prof, est_frames)
         anim_cmd = build_blender_cmd(chosen_engine, args.scene_id, frames_dir, w, h, fps, samples, smoke=False)
-        print(f"[Runner] Rendering FULL scene {args.scene_id} with {chosen_engine} ({w}x{h}@{fps}fps, samples={samples})")
+        print(f"[Runner] Rendering FULL scene {args.scene_id} with {chosen_engine.upper()} ({w}x{h}@{fps}fps -> 24fps MP4, samples={samples})", flush=True)
         subprocess.run(anim_cmd, check=True)
 
-        # Ensure expected frames exist
         rendered = sorted(frames_dir.glob("frame_*.png"))
         if not rendered:
             raise SystemExit("No rendered PNG frames found!")
-        print(f"[Runner] Rendered {len(rendered)} frames. Encoding MP4 with overlays & synced audio...")
+        print(f"[Runner] Rendered {len(rendered)} frames. Encoding 24fps MP4 with overlays & synced audio...", flush=True)
 
         out_mp4 = Path(args.output_dir) / f"{args.scene_id}.mp4"
-        encode_clip(sc, timeline["meta"], frames_dir, out_mp4, w, h, fps, ov_dir)
-        print(f"[Runner] SUCCESS -> {out_mp4} ({out_mp4.stat().st_size / 1024 / 1024:.2f} MB)")
+        encode_clip(sc, timeline["meta"], frames_dir, out_mp4, w, h, fps, ov_dir, out_fps=24)
+        print(f"[Runner] SUCCESS -> {out_mp4} ({out_mp4.stat().st_size / 1024 / 1024:.2f} MB)", flush=True)
     finally:
         if not args.keep_frames:
             shutil.rmtree(tmp_root, ignore_errors=True)
