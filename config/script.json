@@ -1,0 +1,581 @@
+{
+  "title": "Kisah Padil: Caddy Galatama RW 08",
+  "handle": "@bajabesi",
+  "credit": "dibuat bajabesi",
+  "logical_width": 720,
+  "logical_height": 1280,
+  "fps": 30,
+  "intro_lead_ms": 350,
+  "outro_hold_ms": 2600,
+  "segments": [
+    {
+      "id": "s01",
+      "scene": "galatama",
+      "shot": "wide_intro",
+      "speaker": "pembawa_acara",
+      "text": "Di sebuah sudut tenang di RW 08, hidup seorang mahasiswa baru yang jadwal hidupnya lebih padat dari jalanan Bojonggede pas turun hujan. Inilah kisah Padil.",
+      "tts_text": "Di sebuah sudut tenang di er we nol delapan, hidup seorang mahasiswa baru yang jadwal hidupnya lebih padat dari jalanan Bojonggede pas turun hujan. Inilah kisah Padil.",
+      "pause_before_ms": 180,
+      "pause_after_ms": 300,
+      "transition_in": "fade",
+      "sfx": []
+    },
+    {
+      "id": "s02",
+      "scene": "galatama",
+      "shot": "padil_intro",
+      "speaker": "padil",
+      "text": "Kenalin, gue Padil. Maba dari salah satu universitas ternama di daerah Bojonggede. Tugas kampus gue banyak banget, ditambah... bokap gue Ketua RT di salah satu lingkungan RW 08. Nah, kalo lagi gabut... kadang gue jadi caddy-nya Adit di Galatama.",
+      "tts_text": "Kenalin, gue Padil. Maba dari salah satu universitas ternama di daerah Bojonggede. Tugas kampus gue banyak banget, ditambah, bokap gue Ketua er te di salah satu lingkungan er we nol delapan. Nah, kalo lagi gabut, kadang gue jadi kedinya Adit di Galatama.",
+      "pause_before_ms": 120,
+      "pause_after_ms": 260,
+      "rate_override": "+10%",
+      "pitch_override": "+4Hz",
+      "expression": "smug",
+      "sfx": [
+        {
+          "name": "chime_soft",
+          "at_ms": 140,
+          "gain": 0.24
+        }
+      ]
+    },
+    {
+      "id": "s03",
+      "scene": "galatama",
+      "shot": "adit_trauma",
+      "speaker": "pembawa_acara",
+      "text": "Di depannya, sahabatnya Adit sudah duduk siaga... walau masih sedikit trauma dengan tragedi bor listrik tempo hari.",
+      "tts_text": "Di depannya, sahabatnya Adit sudah duduk siaga, walau masih sedikit trauma dengan tragedi bor listrik tempo hari.",
+      "pause_before_ms": 140,
+      "pause_after_ms": 200,
+      "expression": "nervous",
+      "sfx": [
+        {
+          "name": "bubble_pop",
+          "at_pct": 0.56,
+          "gain": 0.28
+        }
+      ]
+    },
+    {
+      "id": "s04",
+      "scene": "galatama",
+      "shot": "duo_lapak",
+      "speaker": "adit",
+      "text": "Dil, umpannya aman kan? Udah lu aduk pake sendok, bukan pake bor?",
+      "tts_text": "Dil, umpannya aman kan? Udah lu aduk pake sendok, bukan pake bor?",
+      "pause_before_ms": 80,
+      "pause_after_ms": 200,
+      "expression": "suspicious",
+      "sfx": []
+    },
+    {
+      "id": "s05",
+      "scene": "galatama",
+      "shot": "duo_lapak_spoon",
+      "speaker": "padil",
+      "text": "Aman, Dit. Bor udah gue sita di rumah.",
+      "tts_text": "Aman, Dit. Bor udah gue sita di rumah.",
+      "pause_before_ms": 90,
+      "pause_after_ms": 340,
+      "rate_override": "+6%",
+      "pitch_override": "+0Hz",
+      "expression": "deadpan",
+      "sfx": []
+    },
+    {
+      "id": "s06",
+      "scene": "galatama",
+      "shot": "phone_alert",
+      "speaker": "pembawa_acara",
+      "text": "Kekacauan dimulai saat dua urusan besar datang di detik yang sama. HP Padil bergetar—layar bertuliskan Bokap RT—persis ketika peserta di sebelah baru saja narik ikan.",
+      "tts_text": "Kekacauan dimulai saat dua urusan besar datang di detik yang sama. Ha pe Padil bergetar, layar bertuliskan Bokap er te, persis ketika peserta di sebelah baru saja narik ikan.",
+      "pause_before_ms": 160,
+      "pause_after_ms": 160,
+      "sfx": [
+        {
+          "name": "phone_buzz",
+          "at_pct": 0.42,
+          "gain": 0.44
+        }
+      ]
+    },
+    {
+      "id": "s07",
+      "scene": "galatama",
+      "shot": "neighbor_strike",
+      "speaker": "warga_galatama",
+      "text": "Woy, strike! Tarik terus, Pak! Angkat!",
+      "tts_text": "Woy, straik! Tarik terus, Pak! Angkat!",
+      "pause_before_ms": 60,
+      "pause_after_ms": 160,
+      "sfx": [
+        {
+          "name": "splash_small",
+          "at_ms": 0,
+          "gain": 0.36
+        }
+      ]
+    },
+    {
+      "id": "s08",
+      "scene": "galatama",
+      "shot": "phone_split_rt",
+      "speaker": "pak_rt",
+      "voice_mode": "phone",
+      "text": "Dil! Proposal kerja bakti mana? Pak RW udah duduk di balai, ibu-ibu PKK juga udah pada nunggu!",
+      "tts_text": "Dil! Proposal kerja bakti mana? Pak er we udah duduk di balai, ibu-ibu pe ka ka juga udah pada nunggu!",
+      "pause_before_ms": 70,
+      "pause_after_ms": 140,
+      "rate_override": "+14%",
+      "pitch_override": "-5Hz",
+      "expression": "angry",
+      "sfx": [
+        {
+          "name": "phone_click",
+          "at_ms": 0,
+          "gain": 0.3
+        }
+      ]
+    },
+    {
+      "id": "s09",
+      "scene": "galatama",
+      "shot": "padil_panic",
+      "speaker": "padil",
+      "text": "Iya Pak, bentar lagi sampe! Ojolnya udah di depan gerbang!",
+      "tts_text": "Iya Pak, bentar lagi sampe! Ojolnya udah di depan gerbang!",
+      "pause_before_ms": 60,
+      "pause_after_ms": 140,
+      "rate_override": "+20%",
+      "pitch_override": "+9Hz",
+      "expression": "panic",
+      "sfx": []
+    },
+    {
+      "id": "s10",
+      "scene": "galatama",
+      "shot": "adit_panic",
+      "speaker": "adit",
+      "text": "Dil, cepetan! Sebelah udah narik, gue masih boncos ini! Turunin racikan rahasia lu!",
+      "tts_text": "Dil, cepetan! Sebelah udah narik, gue masih boncos ini! Turunin racikan rahasia lu!",
+      "pause_before_ms": 60,
+      "pause_after_ms": 200,
+      "rate_override": "+20%",
+      "pitch_override": "+12Hz",
+      "expression": "panic",
+      "sfx": []
+    },
+    {
+      "id": "s11",
+      "scene": "galatama",
+      "shot": "kresek_swap",
+      "speaker": "pembawa_acara",
+      "text": "Saking paniknya, tanpa nengok sedikit pun, tangan Padil menyambar kresek kiri berisi umpan amis dan essen untuk ojol... lalu menyodorkan kresek kanan berisi proposal RT ke Adit!",
+      "tts_text": "Saking paniknya, tanpa nengok sedikit pun, tangan Padil menyambar kresek kiri berisi umpan amis dan esen untuk ojol, lalu menyodorkan kresek kanan berisi proposal er te ke Adit!",
+      "pause_before_ms": 100,
+      "pause_after_ms": 280,
+      "rate_override": "+6%",
+      "sfx": [
+        {
+          "name": "rustle",
+          "at_pct": 0.36,
+          "gain": 0.35
+        },
+        {
+          "name": "whoosh_soft",
+          "at_pct": 0.72,
+          "gain": 0.28
+        }
+      ]
+    },
+    {
+      "id": "s12",
+      "scene": "galatama",
+      "shot": "adit_paper_pull",
+      "speaker": "pembawa_acara",
+      "text": "Tanpa curiga, Adit merogoh kresek hitam sambil tetap melototin pelampung. Keluar segenggam kertas proposal terlipat yang sudah agak lembap kena cipratan.",
+      "tts_text": "Tanpa curiga, Adit merogoh kresek hitam sambil tetap melototin pelampung. Keluar segenggam kertas proposal terlipat yang sudah agak lembap kena cipratan.",
+      "pause_before_ms": 100,
+      "pause_after_ms": 180,
+      "sfx": [
+        {
+          "name": "rustle",
+          "at_pct": 0.22,
+          "gain": 0.3
+        }
+      ]
+    },
+    {
+      "id": "s13",
+      "scene": "galatama",
+      "shot": "adit_confused",
+      "speaker": "adit",
+      "text": "Dil... kok umpan lu keras gini? Ada tulisannya lagi—'Anggaran Tenda'?",
+      "tts_text": "Dil, kok umpan lu keras gini? Ada tulisannya lagi, Anggaran Tenda?",
+      "pause_before_ms": 100,
+      "pause_after_ms": 180,
+      "rate_override": "+8%",
+      "pitch_override": "+8Hz",
+      "expression": "confused",
+      "sfx": []
+    },
+    {
+      "id": "s14",
+      "scene": "galatama",
+      "shot": "padil_excuse",
+      "speaker": "padil",
+      "text": "Itu kertas organik, Dit! Celupin aja ke kolam biar lembek—resep anak kuliahan!",
+      "tts_text": "Itu kertas organik, Dit! Celupin aja ke kolam biar lembek, resep anak kuliahan!",
+      "pause_before_ms": 80,
+      "pause_after_ms": 200,
+      "rate_override": "+18%",
+      "pitch_override": "+8Hz",
+      "expression": "confident",
+      "sfx": [
+        {
+          "name": "laptop_close",
+          "at_ms": 80,
+          "gain": 0.38
+        }
+      ]
+    },
+    {
+      "id": "s15",
+      "scene": "galatama",
+      "shot": "adit_cast",
+      "speaker": "pembawa_acara",
+      "text": "Adit pun manggut polos. Kertas itu dicelup ke air, digulung ke kail, lalu dilempar jauh ke tengah kolam.",
+      "tts_text": "Adit pun manggut polos. Kertas itu dicelup ke air, digulung ke kail, lalu dilempar jauh ke tengah kolam.",
+      "pause_before_ms": 100,
+      "pause_after_ms": 620,
+      "mute_bgm_after": true,
+      "sfx": [
+        {
+          "name": "whoosh_cast",
+          "at_pct": 0.8,
+          "gain": 0.36
+        },
+        {
+          "name": "plop",
+          "anchor": "end",
+          "offset_ms": 60,
+          "gain": 0.56
+        }
+      ]
+    },
+    {
+      "id": "s16",
+      "scene": "galatama",
+      "shot": "rod_bend",
+      "speaker": "pembawa_acara",
+      "text": "Dan entah keajaiban dari mana... pelampung langsung tenggelam, joran Adit melengkung nyaris patah!",
+      "tts_text": "Dan entah keajaiban dari mana, pelampung langsung tenggelam, joran Adit melengkung nyaris patah!",
+      "pause_before_ms": 100,
+      "pause_after_ms": 380,
+      "rate_override": "+6%",
+      "sfx": [
+        {
+          "name": "splash_big",
+          "at_pct": 0.44,
+          "gain": 0.46
+        },
+        {
+          "name": "tension_twang",
+          "at_pct": 0.76,
+          "gain": 0.34
+        }
+      ]
+    },
+    {
+      "id": "s17",
+      "scene": "balai_rw",
+      "shot": "balai_wide",
+      "transition_in": "slide_left",
+      "speaker": "pembawa_acara",
+      "text": "Sementara itu di Balai RW 08... Pak RT berdiri penuh percaya diri di hadapan Pak RW dan ibu-ibu PKK.",
+      "tts_text": "Sementara itu di Balai er we nol delapan. Pak er te berdiri penuh percaya diri di hadapan Pak er we dan ibu-ibu pe ka ka.",
+      "pause_before_ms": 220,
+      "pause_after_ms": 220,
+      "sfx": []
+    },
+    {
+      "id": "s18",
+      "scene": "balai_rw",
+      "shot": "balai_present",
+      "speaker": "pak_rt",
+      "text": "Izin Pak RW, ini proposal terbaru kita. Masih hangat, diedit langsung sama anak kuliah Bojonggede.",
+      "tts_text": "Izin Pak er we, ini proposal terbaru kita. Masih hangat, diedit langsung sama anak kuliah Bojonggede.",
+      "pause_before_ms": 100,
+      "pause_after_ms": 240,
+      "rate_override": "+4%",
+      "pitch_override": "-8Hz",
+      "expression": "proud",
+      "sfx": []
+    },
+    {
+      "id": "s19",
+      "scene": "balai_rw",
+      "shot": "kresek_open",
+      "speaker": "pembawa_acara",
+      "text": "Kresek hitam pun dibuka...",
+      "tts_text": "Kresek hitam pun dibuka.",
+      "pause_before_ms": 140,
+      "pause_after_ms": 580,
+      "rate_override": "-8%",
+      "mute_bgm_after": true,
+      "sfx": [
+        {
+          "name": "rustle",
+          "at_pct": 0.4,
+          "gain": 0.38
+        },
+        {
+          "name": "poof_mist",
+          "anchor": "end",
+          "offset_ms": 40,
+          "gain": 0.42
+        },
+        {
+          "name": "cat_meow",
+          "anchor": "end",
+          "offset_ms": 280,
+          "gain": 0.3
+        }
+      ]
+    },
+    {
+      "id": "s20a",
+      "scene": "balai_rw",
+      "shot": "balai_chaos",
+      "speaker": "ibu_pkk_1",
+      "text": "Ya ampun Pak! Proposal apa bangke ikan ini?!",
+      "tts_text": "Ya ampun Pak! Proposal apa bangke ikan ini?!",
+      "pause_before_ms": 60,
+      "pause_after_ms": 120,
+      "expression": "shock",
+      "sfx": []
+    },
+    {
+      "id": "s20b",
+      "scene": "balai_rw",
+      "shot": "balai_chaos_2",
+      "speaker": "ibu_pkk_2",
+      "text": "Aduh, baunya nyengat banget!",
+      "tts_text": "Aduh, baunya nyengat banget!",
+      "pause_before_ms": 40,
+      "pause_after_ms": 280,
+      "expression": "disgust",
+      "sfx": []
+    },
+    {
+      "id": "s21",
+      "scene": "galatama",
+      "shot": "adit_pulling",
+      "transition_in": "slide_right",
+      "speaker": "pembawa_acara",
+      "text": "Di detik yang sama, di kolam Galatama...",
+      "tts_text": "Di detik yang sama, di kolam Galatama.",
+      "pause_before_ms": 160,
+      "pause_after_ms": 120,
+      "rate_override": "+10%",
+      "sfx": [
+        {
+          "name": "splash_big",
+          "at_pct": 0.45,
+          "gain": 0.36
+        }
+      ]
+    },
+    {
+      "id": "s22",
+      "scene": "galatama",
+      "shot": "adit_baboon",
+      "speaker": "adit",
+      "text": "Baboon! Strike!",
+      "tts_text": "Babun! Straik!",
+      "pause_before_ms": 40,
+      "pause_after_ms": 120,
+      "rate_override": "+8%",
+      "pitch_override": "+18Hz",
+      "expression": "ecstatic",
+      "sfx": [
+        {
+          "name": "pop_comic",
+          "at_ms": 0,
+          "gain": 0.4
+        }
+      ]
+    },
+    {
+      "id": "s23",
+      "scene": "galatama",
+      "shot": "crowd_cheer",
+      "speaker": "warga_galatama",
+      "text": "Gede banget itu! Serok, serok! Rekor!",
+      "tts_text": "Gede banget itu! Serok, serok! Rekor!",
+      "pause_before_ms": 50,
+      "pause_after_ms": 220,
+      "sfx": [
+        {
+          "name": "splash_small",
+          "at_pct": 0.15,
+          "gain": 0.32
+        }
+      ]
+    },
+    {
+      "id": "s24",
+      "scene": "galatama",
+      "shot": "fish_reveal",
+      "speaker": "pembawa_acara",
+      "text": "Begitu Padil menyerok ikan raksasa itu naik ke pinggir kolam... selembar kertas proposal basah bertempel stempel merah ARSIP RT tampak gagah menempel pas di jidat ikannya!",
+      "tts_text": "Begitu Padil menyerok ikan raksasa itu naik ke pinggir kolam, selembar kertas proposal basah bertempel stempel merah arsip er te tampak gagah menempel pas di jidat ikannya!",
+      "pause_before_ms": 140,
+      "pause_after_ms": 420,
+      "sfx": [
+        {
+          "name": "stamp_thud",
+          "at_pct": 0.66,
+          "gain": 0.44
+        }
+      ]
+    },
+    {
+      "id": "s25",
+      "scene": "balai_rw",
+      "shot": "rw_sniff",
+      "transition_in": "fade",
+      "speaker": "pembawa_acara",
+      "text": "Di Balai RW, suasana nyaris pecah. Namun anehnya... Pak RW justru berhenti, lalu mengendus aroma dari kresek hitam itu dua kali.",
+      "tts_text": "Di Balai er we, suasana nyaris pecah. Namun anehnya, Pak er we justru berhenti, lalu mengendus aroma dari kresek hitam itu dua kali.",
+      "pause_before_ms": 220,
+      "pause_after_ms": 260,
+      "sfx": [
+        {
+          "name": "sniff",
+          "at_pct": 0.8,
+          "gain": 0.34
+        },
+        {
+          "name": "sniff",
+          "anchor": "end",
+          "offset_ms": 40,
+          "gain": 0.36
+        }
+      ]
+    },
+    {
+      "id": "s26",
+      "scene": "balai_rw",
+      "shot": "rw_curious",
+      "speaker": "pak_rw",
+      "text": "Sebentar... amis tengiri, manis duren... kok ada wangi kopi sasetnya dikit?",
+      "tts_text": "Sebentar. Amis tengiri, manis duren, kok ada wangi kopi sasetnya dikit?",
+      "pause_before_ms": 120,
+      "pause_after_ms": 220,
+      "expression": "intrigued",
+      "sfx": []
+    },
+    {
+      "id": "s27",
+      "scene": "balai_rw",
+      "shot": "rt_confused",
+      "speaker": "pak_rt",
+      "text": "Hah? Kenapa, Pak RW?",
+      "tts_text": "Hah? Kenapa, Pak er we?",
+      "pause_before_ms": 90,
+      "pause_after_ms": 200,
+      "rate_override": "+10%",
+      "pitch_override": "-4Hz",
+      "expression": "confused",
+      "sfx": []
+    },
+    {
+      "id": "s28",
+      "scene": "balai_rw",
+      "shot": "rw_eureka",
+      "speaker": "pak_rw",
+      "text": "Ini essen juara, Pak RT! Anak Bapak memang jenius! Sabtu besok kita turun bareng di Galatama!",
+      "tts_text": "Ini esen juara, Pak er te! Anak Bapak memang jenius! Sabtu besok kita turun bareng di Galatama!",
+      "pause_before_ms": 80,
+      "pause_after_ms": 380,
+      "rate_override": "+6%",
+      "pitch_override": "-10Hz",
+      "expression": "eureka",
+      "sfx": [
+        {
+          "name": "table_tap",
+          "at_ms": 0,
+          "gain": 0.36
+        },
+        {
+          "name": "eureka_ding",
+          "at_ms": 140,
+          "gain": 0.4
+        }
+      ]
+    },
+    {
+      "id": "s29",
+      "scene": "teras_rt",
+      "shot": "porch_morning",
+      "transition_in": "fade",
+      "speaker": "pembawa_acara",
+      "text": "Begitulah. Gara-gara salah kresek, Padil tak jadi dimarahin—malah resmi diangkat menjadi admin essen RW 08. Hanya saja... kini ada satu aturan baru di rumah.",
+      "tts_text": "Begitulah. Gara-gara salah kresek, Padil tak jadi dimarahin, malah resmi diangkat menjadi admin esen er we nol delapan. Hanya saja, kini ada satu aturan baru di rumah.",
+      "pause_before_ms": 260,
+      "pause_after_ms": 260,
+      "sfx": [
+        {
+          "name": "chime_soft",
+          "at_ms": 180,
+          "gain": 0.24
+        }
+      ]
+    },
+    {
+      "id": "s30",
+      "scene": "teras_rt",
+      "shot": "porch_door_rt",
+      "speaker": "pak_rt",
+      "voice_mode": "doorway",
+      "text": "Dil! Proposal buat kelurahan udah dikasih stiker 'Hati-Hati Amis' belom? Awas, jangan ketuker lagi ya!",
+      "tts_text": "Dil! Proposal buat kelurahan udah dikasih stiker Hati-Hati Amis belom? Awas, jangan ketuker lagi ya!",
+      "pause_before_ms": 100,
+      "pause_after_ms": 240,
+      "rate_override": "+6%",
+      "pitch_override": "-7Hz",
+      "expression": "playful",
+      "sfx": [
+        {
+          "name": "door_open",
+          "at_ms": 0,
+          "gain": 0.25
+        }
+      ]
+    },
+    {
+      "id": "s31",
+      "scene": "teras_rt",
+      "shot": "porch_padil_final",
+      "speaker": "padil",
+      "text": "Udah, Pak. Dua lapis malah.",
+      "tts_text": "Udah, Pak. Dua lapis malah.",
+      "pause_before_ms": 140,
+      "pause_after_ms": 380,
+      "rate_override": "+2%",
+      "pitch_override": "-1Hz",
+      "expression": "deadpan",
+      "sfx": [
+        {
+          "name": "stamp_thud",
+          "anchor": "end",
+          "offset_ms": 60,
+          "gain": 0.45
+        }
+      ]
+    }
+  ]
+}
