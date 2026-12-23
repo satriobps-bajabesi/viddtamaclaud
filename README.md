@@ -1,33 +1,25 @@
-# Kesabaran Manusia — Wadah dan Tebing (9:16 Short)
+# Kisah Padil — Caddy Galatama RW 08 (`@bajabesi`)
 
-Pipeline otomatis GitHub Actions untuk menghasilkan video pendek vertikal **9:16** bertema serius (*"Jangan tunggu kesabaran manusia itu habis"*) dengan visual minimalis **HTML5 Canvas + Playwright → FFmpeg**.
+Proyek video animasi 2D vertikal (`9:16`) lengkap dengan **7 karakter suara otomatis (`edge-tts` + FFmpeg DSP)**, **musik latar & efek suara prosedural + auto-ducking**, **lip-sync mengikuti volume suara asli**, **subtitle anti lompat-lompat (fixed 2-line dock)**, serta **transisi & palet siang hari yang lembut (tidak norak/menor/gelap)**.
 
-## Isi Paket
-- `assets/vo/part_01.mp3`, `part_02.mp3`, `part_03.mp3` — 3 potongan suara asli Anda.
-- `assets/sfx/` — Opsional jika ingin menimpa efek hujan/drone/longsoran bawaan kode.
-- `config/project.json` — Teks subtitle, warna, durasi jeda, filter mastering suara, dan kredit akhir (`bajabesi`).
-- `scripts/prepare_audio.py` — Trim hening ujung, deteksi jeda alami, perpanjangan jeda klimaks di `part_03`, sintesis suara drone/hujan/tetesan/retakan, dan mastering FFmpeg.
-- `scripts/render_video.py` — Render frame-by-frame headless Chromium ke FFmpeg (`libx264` + `AAC`).
-- `src/scene.html` — Visual **Wadah & Tebing** (bisa juga dibuka langsung di Chrome untuk preview animasi).
-- `.github/workflows/render_short.yml` — Workflow GitHub Actions (`timeout-minutes: 20`).
+## Struktur Folder
+- `.github/workflows/render_video.yml` — Workflow otomatis GitHub Actions
+- `config/script.json` — Naskah lengkap 5 adegan + override pelafalan fonetik TTS
+- `config/voices.json` — Preset 7 warna suara (Narator, Padil, Adit, Pak RT, Pak RW, Ibu PKK 1 & 2, Warga Galatama)
+- `engine/build_audio.py` — Generator TTS per baris, pemangkasan hening, filter suara/telepon/chorus, BGM & SFX prosedural, ducking, dan ekspor `timeline.json`
+- `engine/build_video.py` — Render deterministik frame-by-frame lewat Playwright Chromium ke FFmpeg (`yuv420p`, H.264 High, AAC 192k)
+- `engine/qa_check.py` — Pengecekan otomatis (overlap suara = 0, clipping, panjang baris subtitle, sinkron durasi audio-video, contact sheet PNG)
+- `engine/build_all.py` — Orkestrator satu perintah
+- `renderer/` — Preview interaktif browser (`index.html`) sekaligus mesin animasi Canvas2D
 
-## Cara Menjalankan di GitHub
-1. Ekstrak ZIP lalu upload seluruh **isi di dalam folder `kesabaran-manusia-short/`** ke root repository GitHub (pastikan path menjadi `.github/workflows/render_short.yml`, bukan `kesabaran-manusia-short/.github/...`).
-2. Buka tab **Actions** → pilih **Render Short - Kesabaran Manusia**.
-3. Klik **Run workflow**:
-   - **quality:** pilih `1080p_30fps` (standar tajam), `720p_30fps_cepat` (tes cepat), atau `1080p_60fps_halus`.
-   - **ambience:** `true` untuk menyalakan drone & hujan pelan prosedural.
-   - **credit_text:** ubah teks kredit akhir atau kosongkan bila tidak ingin ditampilkan.
-4. Setelah selesai (~1–3 menit), unduh hasilnya di bagian **Artifacts**:
-   - `kesabaran_manusia_final.mp4`
-   - `kesabaran_manusia_audio_only.mp3`
-   - `kesabaran_manusia.srt`
-   - `thumbnail.jpg`
-   - `timeline.json`
+## Cara Menjalankan di GitHub Actions
+1. Ekstrak ZIP ini, lalu upload seluruh isinya ke repository GitHub baru (branch `main`).
+2. Buka tab **Actions** → pilih **Render Video - Kisah Padil (RW 08)**.
+3. Klik **Run workflow**, pilih resolusi (`720x1280` cepat atau `1080x1920` tajam), FPS (`30`), dan format frame (`png` direkomendasikan agar teks bebas artefak).
+4. Setelah selesai (± 2–5 menit), unduh artifact **`kisah-padil-output-*`** yang berisi:
+   - `kisah_padil_final.mp4` (siap upload Reels/TikTok/Shorts)
+   - `qa_contact_sheet.png` (grid pratinjau semua adegan untuk cek visual cepat)
+   - `qa_report.json` (laporan cek audio, overlap, & subtitle)
 
-## Preview Cepat Sebelum Render
-Buka file `src/scene.html` langsung di browser untuk mengecek gerak ombak air, aliran meluap, retakan tanah, longsoran, dan tipografi tanpa perlu render video.
-
-## Kustomisasi Cepat
-- Edit `config/project.json` untuk mengubah ejaan subtitle, besar volume drone (`drone_volume_db`), jeda antar bagian (`gap_01_to_02_sec`, `gap_02_to_03_sec`), atau durasi tahanan hitam di akhir (`tail_out_sec`).
-- Letakkan `ambience.mp3`, `droplet.mp3`, atau `collapse.mp3` di `assets/sfx/` jika ingin memakai efek suara rekaman sendiri.
+## Preview Lokal di Browser (HP / PC)
+Buka `renderer/index.html` lewat local server (`python -m http.server 8000` lalu buka `http://localhost:8000/renderer/`). Tanpa audio final pun animasi tetap bisa diputar dan di-scrub per adegan! Setelah `build_audio.py` menghasilkan `output/timeline.json` dan `output/master_audio.wav`, preview otomatis sinkron dengan suara asli.
