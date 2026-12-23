@@ -46,10 +46,10 @@ def smooth_shade(obj):
             p.use_smooth = True
 
 
-def add_bevel(obj, width=0.015, segments=2):
+def add_bevel(obj, width=0.015, segments=1):
     mod = obj.modifiers.new(name="Bevel", type="BEVEL")
     mod.width = width
-    mod.segments = segments
+    mod.segments = 1
     mod.limit_method = "ANGLE"
     mod.angle_limit = math.radians(32.0)
     mod.harden_normals = False
@@ -160,24 +160,32 @@ def configure_render(scene, width=720, height=1280, fps=24, engine="auto", sampl
     scene.render.fps_base = 1.0
     scene.render.image_settings.file_format = "PNG"
     scene.render.image_settings.color_mode = "RGB"
+    scene.render.image_settings.compression = 0
     scene.render.use_motion_blur = False
     scene.render.film_transparent = False
-    scene.render.use_persistent_data = False
+    scene.render.use_persistent_data = True
+    scene.render.threads_mode = "AUTO"
 
     if chosen in ("BLENDER_EEVEE", "BLENDER_EEVEE_NEXT"):
         ev = scene.eevee
         for prop, val in [
-            ("taa_render_samples", max(8, int(samples))),
-            ("taa_samples", max(8, int(samples // 2))),
-            ("use_soft_shadows", True),
-            ("use_gtao", True),
-            ("gtao_distance", 0.35),
-            ("use_bloom", True),
-            ("bloom_intensity", 0.08),
-            ("bloom_threshold", 0.9),
-            ("use_ssr", True),
-            ("shadow_cube_size", "1024"),
-            ("shadow_cascade_size", "1024"),
+            ("taa_render_samples", max(4, min(int(samples), 12))),
+            ("taa_samples", 4),
+            ("use_soft_shadows", False),
+            ("use_gtao", False),
+            ("use_bloom", False),
+            ("use_ssr", False),
+            ("use_motion_blur", False),
+            ("use_shadow_high_bitdepth", False),
+            ("use_raytracing", False),
+            ("shadow_ray_count", 1),
+            ("shadow_step_count", 2),
+            ("shadow_cube_size", "512"),
+            ("shadow_cascade_size", "512"),
+            ("shadow_resolution_scale", 0.5),
+            ("use_overscan", False),
+            ("use_volumetric_lights", False),
+            ("use_volumetric_shadows", False),
         ]:
             if hasattr(ev, prop):
                 try:
@@ -187,16 +195,20 @@ def configure_render(scene, width=720, height=1280, fps=24, engine="auto", sampl
     else:
         cy = scene.cycles
         cy.device = "CPU"
-        cy.samples = max(6, int(samples))
+        cy.samples = max(4, int(samples))
         cy.use_adaptive_sampling = True
         if hasattr(cy, "adaptive_threshold"):
-            cy.adaptive_threshold = 0.06
-        cy.max_bounces = 2
+            cy.adaptive_threshold = 0.12
+        cy.max_bounces = 1
         cy.diffuse_bounces = 1
-        cy.glossy_bounces = 1
-        cy.transmission_bounces = 1
-        cy.transparent_max_bounces = 4
+        cy.glossy_bounces = 0
+        cy.transmission_bounces = 0
+        cy.transparent_max_bounces = 2
         cy.volume_bounces = 0
+        if hasattr(cy, "sample_clamp_direct"):
+            cy.sample_clamp_direct = 8.0
+        if hasattr(cy, "sample_clamp_indirect"):
+            cy.sample_clamp_indirect = 2.0
         cy.use_denoising = False
         scene.render.threads_mode = "AUTO"
 
