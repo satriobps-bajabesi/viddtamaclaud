@@ -1,0 +1,150 @@
+@font-face {
+  font-family: "NunitoStory";
+  src: url("./fonts/Nunito-Bold.ttf") format("truetype");
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "FredokaStory";
+  src: url("./fonts/Fredoka-Variable.ttf") format("truetype");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --font-body: "NunitoStory", "Liberation Sans", "DejaVu Sans", system-ui, -apple-system, sans-serif;
+  --font-display: "FredokaStory", "NunitoStory", "Liberation Sans", "DejaVu Sans", sans-serif;
+  --ui-bg: #ebe7de;
+  --ui-panel: #f7f4ee;
+  --ui-ink: #2f3437;
+  --ui-accent: #3d5a73;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--ui-bg);
+  color: var(--ui-ink);
+  font-family: var(--font-body);
+}
+
+body.render-mode {
+  background: #000;
+  overflow: hidden;
+}
+
+body.render-mode .preview-chrome {
+  display: none !important;
+}
+
+body.render-mode .stage-wrap {
+  padding: 0;
+  margin: 0;
+  display: block;
+}
+
+body.render-mode #stage {
+  border-radius: 0;
+  box-shadow: none;
+  max-height: none;
+  max-width: none;
+}
+
+.app {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 14px;
+}
+
+.stage-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#stage {
+  display: block;
+  max-height: 78vh;
+  max-width: 94vw;
+  width: auto;
+  height: auto;
+  border-radius: 16px;
+  box-shadow: 0 12px 34px rgba(45, 52, 58, 0.18);
+  background: #eef4f0;
+}
+
+.preview-chrome {
+  width: min(420px, 94vw);
+  background: var(--ui-panel);
+  border: 1px solid rgba(47, 52, 55, 0.12);
+  border-radius: 14px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: 0 6px 20px rgba(45, 52, 58, 0.08);
+}
+
+.controls-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn {
+  appearance: none;
+  border: none;
+  background: var(--ui-accent);
+  color: #f8f6f2;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 13px;
+  padding: 7px 14px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.btn.secondary {
+  background: #dad3c6;
+  color: #2f3437;
+  padding: 6px 9px;
+  font-size: 12px;
+}
+
+.time-label {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0.8;
+}
+
+#scrubber {
+  width: 100%;
+  accent-color: var(--ui-accent);
+}
+
+.scene-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.status-note {
+  font-size: 11px;
+  opacity: 0.72;
+  text-align: center;
+}

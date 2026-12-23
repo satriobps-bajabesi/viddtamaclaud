@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Preview — Kisah Padil (RW 08)</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app">
+    <div class="stage-wrap">
+      <canvas id="stage" width="720" height="1280"></canvas>
+    </div>
+
+    <div class="preview-chrome" id="chrome">
+      <div class="controls-row">
+        <button class="btn" id="playBtn">Play</button>
+        <button class="btn secondary" id="restartBtn">Ulang</button>
+        <span class="time-label" id="timeLbl">0.0s / 0.0s</span>
+      </div>
+      <input type="range" id="scrubber" min="0" max="1000" value="0" />
+      <div class="scene-pills" id="scenePills"></div>
+      <div class="status-note" id="statusNote">Memuat naskah...</div>
+    </div>
+  </div>
+
+  <audio id="audioEl" preload="auto"></audio>
+
+  <script src="./palette.js"></script>
+  <script src="./props.js"></script>
+  <script src="./backgrounds.js"></script>
+  <script src="./characters.js"></script>
+  <script src="./subtitles.js"></script>
+  <script src="./scene.js"></script>
+  <script>
+    (function () {
+      const isRender = new URLSearchParams(window.location.search).get("render") === "1";
+      const canvas = document.getElementById("stage");
+      window.STORY.initRenderer(canvas);
+
+      if (isRender) {
+        document.body.classList.add("render-mode");
+        window.__RENDERER_READY__ = true;
+        return;
+      }
+
+      // Interactive browser preview (works with OR without compiled audio!)
+      const playBtn = document.getElementById("playBtn");
+      const restartBtn = document.getElementById("restartBtn");
+      const scrubber = document.getElementById("scrubber");
+      const timeLbl = document.getElementById("timeLbl");
+      const scenePills = document.getElementById("scenePills");
+      const statusNote = document.getElementById("statusNote");
+      const audioEl = document.getElementById("audioEl");
+
+      let timeline = null;
+      let playing = false;
+      let hasAudio = false;
+      let curMs = 0;
+      let lastWall = 0;
+
+      function fmt(ms) { return (ms / 1000).toFixed(1) + "s"; }
+
+      function updateUI() {
+        const tot = timeline ? timeline.total_ms : 1000;
+        timeLbl.textContent = fmt(curMs) + " / " + fmt(tot);
+        scrubber.value = Math.round((curMs / tot) * 1000);
+      }
+
+      function tick(now) {
+        if (!playing || !timeline) return;
+        if (hasAudio && !audioEl.paused) {
+          curMs = audioEl.currentTime * 1000;
+        } else {
+          curMs += (now - lastWall);
+        }
+        lastWall = now;
+        if (curMs >= timeline.total_ms) {
+          curMs = timeline.total_ms;
+          playing = false;
+          playBtn.textContent = "Play";
+        }
+        window.renderFrame(curMs);
+        updateUI();
+        if (playing) requestAnimationFrame(tick);
+      }
+
+      function jumpTo(ms) {
+        if (!timeline) return;
+        curMs = Math.max(0, Math.min(timeline.total_ms, ms));
+        if (hasAudio) audioEl.currentTime = curMs / 1000;
+        window.renderFrame(curMs);
+        updateUI();
+      }
+
+      playBtn.onclick = () => {
+        if (!timeline) return;
+        playing = !playing;
+        playBtn.textContent = playing ? "Pause" : "Play";
+        if (playing) {
+          if (curMs >= timeline.total_ms - 50) curMs = 0;
+          lastWall = performance.now();
+          if (hasAudio) {
+            audioEl.currentTime = curMs / 1000;
+            audioEl.play().catch(() => {});
+          }
+          requestAnimationFrame(tick);
+        } else if (hasAudio) {
+          audioEl.pause();
+        }
+      };
+
+      restartBtn.onclick = () => jumpTo(0);
+      scrubber.oninput = () => {
+        if (!timeline) return;
+        jumpTo((parseFloat(scrubber.value) / 1000) * timeline.total_ms);
+      };
+
+      function buildFallbackTimeline(script, voices) {
+        let cur = script.intro_lead_ms || 350;
+        const segs = script.segments.map((s) => {
+          const est = Math.max(1800, s.text.length * 68);
+          cur += s.pause_before_ms || 100;
+          const v = voices.voices[s.speaker] || { label: s.speaker, badge_bg: "#4A5A6A", badge_fg: "#fff" };
+          const obj = Object.assign({}, s, {
+            speaker_label: v.label, badge_bg: v.badge_bg, badge_fg: v.badge_fg,
+            start_ms: cur, end_ms: cur + est, duration_ms: est,
+          });
+          cur += est + (s.pause_after_ms || 200);
+          return obj;
+        });
+        return {
+          title: script.title, handle: script.handle, credit: script.credit,
+          total_ms: cur + (script.outro_hold_ms || 2400),
+          outro_start_ms: cur, envelope: [], segments: segs,
+        };
+      }
+
+      async function boot() {
+        try {
+          const r = await fetch("../output/timeline.json");
+          if (r.ok) {
+            timeline = await r.json();
+            audioEl.src = "../output/master_audio.wav";
+            hasAudio = true;
+            statusNote.textContent = "Mode Sinkron Penuh (audio master + timeline.json aktif).";
+          }
+        } catch (e) {}
+
+        if (!timeline) {
+          const [sc, vc] = await Promise.all([
+            fetch("../config/script.json").then((x) => x.json()),
+            fetch("../config/voices.json").then((x) => x.json()),
+          ]);
+          timeline = buildFallbackTimeline(sc, vc);
+          statusNote.textContent = "Mode Preview Visual (estimasi durasi; jalankan build_audio.py untuk suara asli).";
+        }
+
+        window.setTimeline(timeline);
+        const jumps = [["Intro", "s01"], ["Swap", "s11"], ["Balai RW", "s17"], ["BABOON", "s22"], ["Ending", "s29"]];
+        for (const [label, sid] of jumps) {
+          const found = timeline.segments.find((s) => s.id === sid);
+          if (!found) continue;
+          const b = document.createElement("button");
+          b.className = "btn secondary";
+          b.textContent = label;
+          b.onclick = () => jumpTo(found.start_ms);
+          scenePills.appendChild(b);
+        }
+        window.renderFrame(0);
+        updateUI();
+        window.__RENDERER_READY__ = true;
+      }
+
+      boot();
+    })();
+  </script>
+</body>
+</html>
