@@ -97,15 +97,9 @@
       "layers": [
         {
           "rate_mul": 1.03,
-          "gain": 0.92,
+          "gain": 1.0,
           "delay_ms": 0,
           "filter": "aresample=48000,asetrate=49440,aresample=48000,atempo=0.970874,highpass=f=170,equalizer=f=2600:t=q:w=1.3:g=2.2"
-        },
-        {
-          "rate_mul": 0.95,
-          "gain": 0.24,
-          "delay_ms": 110,
-          "filter": "aresample=48000,asetrate=45600,aresample=48000,atempo=1.052632,highpass=f=190,lowpass=f=4800"
         }
       ]
     },
@@ -114,14 +108,14 @@
       "badge_bg": "#638471",
       "badge_fg": "#FAF8F5",
       "tts_voice": "id-ID-GadisNeural",
-      "rate": "+12%",
-      "pitch": "-3Hz",
+      "rate": "+14%",
+      "pitch": "+3Hz",
       "layers": [
         {
-          "rate_mul": 0.94,
-          "gain": 0.96,
+          "rate_mul": 1.0,
+          "gain": 1.0,
           "delay_ms": 0,
-          "filter": "aresample=48000,asetrate=45120,aresample=48000,atempo=1.063830,highpass=f=150,equalizer=f=2100:t=q:w=1.2:g=2.0"
+          "filter": "aresample=48000,highpass=f=160,equalizer=f=2200:t=q:w=1.2:g=2.0"
         }
       ]
     },
@@ -130,27 +124,14 @@
       "badge_bg": "#9E7D4A",
       "badge_fg": "#FAF8F3",
       "tts_voice": "id-ID-ArdiNeural",
-      "rate": "+18%",
-      "pitch": "+6Hz",
+      "rate": "+14%",
+      "pitch": "+5Hz",
       "layers": [
         {
-          "rate_mul": 0.9,
-          "gain": 0.56,
+          "rate_mul": 1.04,
+          "gain": 1.0,
           "delay_ms": 0,
-          "filter": "aresample=48000,asetrate=43200,aresample=48000,atempo=1.111111,highpass=f=140,aecho=0.80:0.84:55:0.18"
-        },
-        {
-          "rate_mul": 1.05,
-          "gain": 0.5,
-          "delay_ms": 65,
-          "filter": "aresample=48000,asetrate=50400,aresample=48000,atempo=0.952381,highpass=f=160,aecho=0.80:0.84:68:0.18"
-        },
-        {
-          "tts_voice": "id-ID-GadisNeural",
-          "rate_mul": 1.02,
-          "gain": 0.34,
-          "delay_ms": 125,
-          "filter": "aresample=48000,asetrate=48960,aresample=48000,atempo=0.980392,highpass=f=190,lowpass=f=5000"
+          "filter": "aresample=48000,asetrate=49920,aresample=48000,atempo=0.961538,highpass=f=120,equalizer=f=2200:t=q:w=1.2:g=2.0"
         }
       ]
     }
