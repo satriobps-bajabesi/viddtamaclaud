@@ -41,10 +41,10 @@
 
   function findActiveSegment(tMs) {
     const segs = (STATE.timeline && STATE.timeline.segments) || [];
-    for (let i = 0; i < segs.length; i++) {
-      const s = segs[i];
-      if (tMs >= s.start_ms && tMs < s.end_ms + s.pause_after_ms) {
-        return { seg: s, idx: i, prev: i > 0 ? segs[i - 1] : null };
+    // Jeda antar-dialog (pause_before) tetap milik segmen sebelumnya.
+    for (let i = segs.length - 1; i >= 0; i--) {
+      if (tMs >= segs[i].start_ms) {
+        return { seg: segs[i], idx: i, prev: i > 0 ? segs[i - 1] : null };
       }
     }
     if (segs.length && tMs < segs[0].start_ms) {

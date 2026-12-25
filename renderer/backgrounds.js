@@ -78,7 +78,7 @@
     sky.addColorStop(0.55, PALETTE.skyMid);
     sky.addColorStop(1, PALETTE.skyHorizon);
     ctx.fillStyle = sky;
-    ctx.fillRect(-60, -60, 840, 520);
+    ctx.fillRect(-200, -60, 1120, 520);
 
     // Gentle morning sun glow (top right, calm pastel!)
     const sunGrad = ctx.createRadialGradient(590, 128, 12, 590, 128, 175);
@@ -105,7 +105,7 @@
     bankGrad.addColorStop(0, PALETTE.grassLight);
     bankGrad.addColorStop(1, PALETTE.grassBank);
     ctx.fillStyle = bankGrad;
-    ctx.fillRect(-60, 365, 840, 86);
+    ctx.fillRect(-200, 365, 1120, 86);
 
     // 4. Four muted pastel gazebos (far bank lapak)
     drawGazebo(ctx, 88, 392, PALETTE.roofColors[0], 0.95);
@@ -135,11 +135,11 @@
     pondGrad.addColorStop(0, PALETTE.pondTop);
     pondGrad.addColorStop(1, PALETTE.pondBottom);
     ctx.fillStyle = pondGrad;
-    ctx.fillRect(-60, 445, 840, 385);
+    ctx.fillRect(-200, 445, 1120, 385);
 
     // Subtle pond bank stone edge
     ctx.fillStyle = "#9BA39A";
-    ctx.fillRect(-60, 442, 840, 8);
+    ctx.fillRect(-200, 442, 1120, 8);
 
     // Animated soft sunlit horizontal water shimmer streaks
     ctx.save();
@@ -197,14 +197,14 @@
 
     // 7. Foreground wooden lapak deck walkway (where Adit & Padil sit/stand!)
     ctx.fillStyle = PALETTE.deckEdge;
-    ctx.fillRect(-60, 742, 840, 28);
+    ctx.fillRect(-200, 742, 1120, 28);
     // Support posts dipping gently into water
     for (let px = 40; px <= 680; px += 160) {
       ctx.fillStyle = "#6F6456";
       ctx.fillRect(px, 756, 22, 26);
     }
     ctx.fillStyle = PALETTE.deckBase;
-    ctx.fillRect(-60, 764, 840, 580);
+    ctx.fillRect(-200, 764, 1120, 580);
     // Horizontal plank seams
     ctx.strokeStyle = PALETTE.deckPlank;
     ctx.lineWidth = 2;
@@ -216,26 +216,26 @@
     }
     // Subtle top highlight trim along deck front
     ctx.fillStyle = "rgba(255,252,244,0.35)";
-    ctx.fillRect(-60, 764, 840, 5);
+    ctx.fillRect(-200, 764, 1120, 5);
   }
 
   function drawBalaiRWBG(ctx, t, opts) {
     opts = opts || {};
     // 1. Bright warm cream wall
     ctx.fillStyle = PALETTE.wallCream;
-    ctx.fillRect(-60, -60, 840, 860);
+    ctx.fillRect(-200, -60, 1120, 860);
 
     // Lower sage wainscot paneling
     ctx.fillStyle = PALETTE.wallWainscot;
-    ctx.fillRect(-60, 530, 840, 290);
+    ctx.fillRect(-200, 530, 1120, 290);
     ctx.fillStyle = PALETTE.wallTrim;
-    ctx.fillRect(-60, 524, 840, 12);
+    ctx.fillRect(-200, 524, 1120, 12);
 
     // Ceiling soft shadow trim
     ctx.fillStyle = "#E8E1D3";
-    ctx.fillRect(-60, -60, 840, 140);
+    ctx.fillRect(-200, -60, 1120, 140);
     ctx.fillStyle = PALETTE.wallTrim;
-    ctx.fillRect(-60, 78, 840, 10);
+    ctx.fillRect(-200, 78, 1120, 10);
 
     // 2. Two tall sunlit louvered windows showing soft blue sky & garden leaves
     const winXs = [68, 502];
@@ -349,7 +349,7 @@
 
     // 5. Warm ivory-greige ceramic tiled floor
     ctx.fillStyle = PALETTE.floorTileA;
-    ctx.fillRect(-60, 740, 840, 600);
+    ctx.fillRect(-200, 740, 1120, 600);
     ctx.strokeStyle = "#CFC7B8";
     ctx.lineWidth = 1.6;
     for (let fy = 780; fy < 1260; fy += 64) {
@@ -422,11 +422,12 @@
     sky.addColorStop(0, PALETTE.porchSkyTop);
     sky.addColorStop(1, PALETTE.porchSkyBot);
     ctx.fillStyle = sky;
-    ctx.fillRect(-60, -60, 840, 380);
+    ctx.fillRect(-200, -60, 1120, 380);
     drawCloud(ctx, 560 + Math.sin(t * 0.0008) * 14, 110, 0.65);
 
     // 2. Warm cream house façade
     ctx.fillStyle = PALETTE.facadeCream;
+    ctx.fillRect(-200, 320, 1120, 420); // dinding penuh sampai tepi layar
     ctx.fillRect(46, 170, 628, 630);
     // Warm tiled eaves overhang
     ctx.fillStyle = "#A97556";
@@ -500,11 +501,11 @@
 
     // 5. Porch tiled floor & warm morning sunlight strip
     ctx.fillStyle = PALETTE.porchFloor;
-    ctx.fillRect(-60, 728, 840, 620);
+    ctx.fillRect(-200, 728, 1120, 620);
     ctx.strokeStyle = "#C4B8A5";
     ctx.lineWidth = 2;
     for (let y = 768; y < 1200; y += 54) {
-      ctx.beginPath(); ctx.moveTo(-60, y); ctx.lineTo(780, y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-200, y); ctx.lineTo(920, y); ctx.stroke();
     }
     for (let x = 20; x <= 740; x += 88) {
       ctx.beginPath(); ctx.moveTo(x, 728); ctx.lineTo(x + (x - 360) * 0.16, 1300); ctx.stroke();
